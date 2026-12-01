@@ -1,888 +1,1576 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Dörtnala Minik Binici</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800;900&display=swap" rel="stylesheet">
-<style>
-/* VOICE occasion: a children's game, bright, warm and forgiving
-   IDEA a picture-book countryside ride; UI pieces are cut-paper stickers with chunky plum outlines
-   PICTURE full-screen canvas: the pony and its small rider galloping through layered parallax lands
-   COLOUR sky blue fields, grass green, tomato red for action, sunflower for rewards, plum ink outlines
-   TYPE Grandstander for everything (rounded, hand-lettered, full Turkish set)
-   LAYOUT game fills the screen; home: choices left, pony centre stage, routes + play right; portrait stacks stage, choices, play */
-:root{color-scheme:light;--ink:#2b1d33;--paper:#fffaf1;--red:#ff5b3a;--red2:#e0401f;--sun:#ffc531;--leaf:#4fb045;--sky:#5cc3f5;--plum:#7a4bd1;--soft:#f3ead9}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-[hidden]{display:none!important}
-body{background:#8fd6ff;color:var(--ink);font-family:Grandstander,"Comic Sans MS","Trebuchet MS",sans-serif;font-weight:800;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto}
-.ui{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.card{pointer-events:auto;background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:14px 16px}
-.lbl{font-size:15px;margin:0 0 6px;font-weight:800;opacity:.8}
-.big{background:var(--red);color:#fff;font-size:clamp(24px,3.4vw,32px);font-weight:900;border:3px solid var(--ink);border-radius:999px;box-shadow:0 6px 0 var(--ink);padding:12px 28px;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:transform .08s,box-shadow .08s}
-.big:active,.ib:active,.sw:active,.chip:active,.route:active,.seg button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
-.big svg{width:30px;height:30px}
-.ib{width:52px;height:52px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;padding:0;flex:none}
-.ib svg{width:26px;height:26px}
-.ib.wide{width:auto;padding:0 16px;border-radius:999px;gap:8px;display:inline-flex;align-items:center;font-size:18px}
-:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
-
-/* home */
-#home{display:grid;gap:14px;grid-template-columns:minmax(0,310px) minmax(0,1fr) minmax(0,290px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top top" "pick spot go"}
-.top{grid-area:top;display:flex;align-items:center;gap:12px}
-.logo{margin:0;font-size:clamp(38px,5.4vw,60px);line-height:1;font-weight:900;color:#fff;letter-spacing:-.01em;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);flex:1}
-.logo i{font-style:normal;color:var(--sun)}
-#spot{grid-area:spot}
-#pick{grid-area:pick;align-self:center;display:grid;gap:10px}
-#go{grid-area:go;align-self:center;display:grid;gap:12px}
-.sws{display:flex;gap:8px;flex-wrap:wrap}
-.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:0;transition:transform .12s}
-.sw[aria-pressed=true]{outline:4px solid var(--sun);outline-offset:2px;transform:scale(1.08)}
-.chip{border:3px solid var(--ink);background:#fff;border-radius:999px;padding:6px 13px;font-size:17px;box-shadow:0 3px 0 var(--ink)}
-.chip[aria-pressed=true]{background:var(--sun)}
-.routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.route{border:3px solid var(--ink);border-radius:18px;background:#fff;padding:6px 4px 6px;box-shadow:0 4px 0 var(--ink);display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.1;text-align:center}
-.route[aria-pressed=true]{background:var(--sun)}
-.route .dot{width:46px;height:46px;border-radius:50%;border:3px solid var(--ink)}
-.route .ss{display:flex;gap:1px}
-.route .ss svg{width:13px;height:13px}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:3px solid var(--ink);border-radius:999px;overflow:hidden;box-shadow:0 4px 0 var(--ink);background:#fff}
-.seg button{border:0;background:none;padding:8px 4px;font-size:17px;line-height:1.05}
-.seg button small{display:block;font-size:13px;opacity:.75}
-.seg button[aria-pressed=true]{background:var(--leaf);color:#fff}
-.seg button+button{border-left:3px solid var(--ink)}
-#play{width:100%}
-
-/* hud */
-#hud .hudtop{display:flex;align-items:center;gap:12px}
-.pill{pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--paper);border:3px solid var(--ink);border-radius:999px;box-shadow:0 4px 0 var(--ink);padding:4px 16px 4px 8px;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
-.pill svg{width:34px;height:34px}
-.pill.pop{animation:pop .25s}
-@keyframes pop{50%{transform:scale(1.2)}}
-.track{flex:1;max-width:560px;margin:0 auto;height:24px;background:#ffffffaa;border:3px solid var(--ink);border-radius:999px;position:relative}
-.track .fill{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(-45deg,#6fd35e 0 10px,#4fb045 10px 20px);border-radius:999px}
-.track .knob{position:absolute;top:50%;left:0;width:40px;height:40px;transform:translate(-50%,-50%);background:var(--sun);border:3px solid var(--ink);border-radius:50%;display:grid;place-items:center}
-.track .knob svg{width:24px;height:24px}
-.track .end{position:absolute;right:-12px;top:50%;transform:translateY(-70%);width:34px;height:42px}
-#jb{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));width:clamp(96px,14vw,124px);height:clamp(96px,14vw,124px);border-radius:50%;background:var(--red);color:#fff;border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);display:grid;place-items:center;align-content:center;gap:0;font-size:20px;font-weight:900;padding:0}
-#jb svg{width:46px;height:46px}
-#jb.on{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
-.hint{pointer-events:none!important;position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;font-size:clamp(18px,2.6vw,24px);white-space:nowrap;transition:opacity .5s}
-.hint svg{width:40px;height:40px;animation:tap 1s infinite}
-@keyframes tap{50%{transform:translateY(8px) scale(.92)}}
-.hint.gone{opacity:0}
-
-/* overlays */
-.over{display:grid;place-items:center}
-.over .card,#done .card{width:min(360px,100%);text-align:center;display:grid;gap:12px;justify-items:center}
-.over h2,#done h2{margin:0;font-size:clamp(34px,5vw,46px);line-height:1;font-weight:900;color:var(--red)}
-.over p,#done p{margin:0;font-size:18px;line-height:1.3;font-weight:600}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
-#done{display:grid;align-items:center;justify-items:start}
-#done .card{width:min(330px,100%)}
-.stars{display:flex;gap:6px;align-items:flex-end}
-.stars svg{width:56px;height:56px;color:#e6dccb;stroke:var(--ink);stroke-width:1.6}
-.stars svg:nth-child(2){width:70px;height:70px}
-.stars svg.got{color:var(--sun);animation:starIn .5s both}
-.stars svg.got:nth-child(2){animation-delay:.25s}
-.stars svg.got:nth-child(3){animation-delay:.5s}
-@keyframes starIn{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.25) rotate(8deg)}}
-.hearts{display:flex;gap:4px}
-.hearts svg{width:28px;height:28px;color:#e6dccb;stroke:var(--ink);stroke-width:1.8;transition:color .2s,transform .2s}
-.hearts svg.on{color:#ff6f9c;transform:scale(1.15)}
-#rosette{width:90px;height:110px}
-
-/* opening */
-.in{animation:rise .6s cubic-bezier(.2,1.4,.4,1) both}
-.d1{animation-delay:.12s}.d2{animation-delay:.24s}.d3{animation-delay:.36s}
-@keyframes rise{0%{opacity:0;transform:translateY(40px) scale(.9)}}
-@media (prefers-reduced-motion:reduce){.in,.hint svg,.stars svg.got{animation:none}}
-
-@media (max-height:560px) and (min-aspect-ratio:1/1){
-  #home{gap:10px}
-  .card{padding:10px 12px;border-radius:20px}
-  .sw{width:36px;height:36px}
-  #pick{gap:6px}.lbl{font-size:13px;margin-bottom:4px}
-  .chip{font-size:15px;padding:4px 10px}
-  .route .dot{width:34px;height:34px}
-  .big{padding:8px 20px}
-  .logo{font-size:36px}
-  .ib{width:46px;height:46px}
-}
-@media (max-aspect-ratio:1/1){
-  #home{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(170px,1fr) auto;grid-template-areas:"top top" "spot spot" "pick go"}
-  #pick,#go{align-self:end}
-  #done{align-items:start;justify-items:center}
-}
-@media (max-aspect-ratio:1/1) and (max-width:620px){
-  .hint{bottom:auto;top:calc(max(12px,env(safe-area-inset-top,0px)) + 70px);white-space:normal;width:max-content;max-width:calc(100% - 32px)}
-  #home{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(150px,1fr) auto auto;grid-template-areas:"top" "spot" "pick" "go";gap:10px}
-  .card{padding:10px 12px}
-  .sw{width:38px;height:38px}
-  #pick{gap:6px}
-  .lbl{font-size:13px;margin-bottom:3px}
-  .chip{font-size:15px;padding:4px 10px}
-  .route .dot{width:30px;height:30px}
-  #go{grid-template-columns:minmax(0,1fr) auto;align-items:center}
-  #go .routes,#go .lbl{grid-column:1/-1}
-  .big{padding:10px 20px;font-size:24px}
-  #play{width:auto}
-  .logo{font-size:34px}
-  .ib.wide{font-size:15px;padding:0 12px}
-  .top .ib{width:46px;height:46px}
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>9. Sınıf Fizik | Vektörler İnteraktif Laboratuvarı</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Vektör ok işareti stili */
+        .vec {
+            position: relative;
+            display: inline-block;
+            font-weight: 700;
+            padding-top: 2px;
+        }
+        .vec::before {
+            content: "→";
+            position: absolute;
+            top: -0.62em;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.78em;
+            font-weight: 700;
+            line-height: 1;
+        }
+        /* Canvas kapsayıcı için dokunmatik kaydırma engelleme */
+        #vectorCanvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+        /* Özel kaydırıcı (slider) stili */
+        input[type="range"] {
+            accent-color: #2563eb;
+        }
+        /* İnce kaydırma çubuğu */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
 </head>
-<body>
-<canvas id="cv" aria-label="Oyun sahnesi"></canvas>
+<body class="min-h-screen flex flex-col">
 
-<section id="home" class="ui" aria-label="Ahır">
-  <div class="top in">
-    <h1 class="logo">Dörtnala<i>!</i></h1>
-    <button class="ib wide" id="talk" aria-label="Nasıl oynanır, sesli dinle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Dinle</button>
-    <button class="ib snd" aria-label="Sesi aç/kapat"></button>
-  </div>
-  <div id="spot"></div>
-  <div id="pick" class="card in d1">
-    <div><p class="lbl">Atının rengi</p><div class="sws" id="sCoat"></div></div>
-    <div><p class="lbl">Yelesi</p><div class="sws" id="sMane"></div></div>
-    <div><p class="lbl">Eyer örtüsü</p><div class="sws" id="sBlank"></div></div>
-    <div><p class="lbl">Adı</p><div class="sws" id="sName"></div></div>
-  </div>
-  <div id="go" class="card in d2">
-    <p class="lbl" style="margin:0">Nereye gidelim?</p>
-    <div class="routes" id="routes"></div>
-    <div class="seg" id="mode" role="group" aria-label="Zorluk">
-      <button data-m="0">Minik<small>4-6 yaş</small></button>
-      <button data-m="1">Büyük<small>7-9 yaş</small></button>
-    </div>
-    <button class="big" id="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>Haydi!</button>
-  </div>
-</section>
+    <!-- Üst Başlık ve Gezinme Menüsü -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <!-- Logo ve Başlık -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner shrink-0">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 20L20 4m0 0h-7m7 0v7" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">9. Sınıf Fizik: Vektörler</h1>
+                        <p class="text-xs text-slate-400">İnteraktif Birim Kareli Laboratuvar &amp; Konu Anlatımı</p>
+                    </div>
+                </div>
 
-<section id="hud" class="ui" hidden>
-  <div class="hudtop">
-    <div class="pill" id="cnt"><svg viewBox="0 0 40 40"><use href="#carrotI"/></svg><span id="cn">0</span></div>
-    <div class="track" aria-hidden="true"><div class="fill" id="pf"></div>
-      <svg class="end" viewBox="0 0 34 42"><path d="M5 2v40" stroke="#2b1d33" stroke-width="4" stroke-linecap="round"/><path d="M6 4h24v16H6z" fill="#fff" stroke="#2b1d33" stroke-width="3" stroke-linejoin="round"/><path d="M6 4h8v8H6zM22 4h8v8h-8zM14 12h8v8h-8z" fill="#2b1d33"/></svg>
-      <div class="knob" id="kn"><svg viewBox="0 0 24 24" fill="none" stroke="#2b1d33" stroke-width="3.2" stroke-linecap="round"><path d="M6 20V11a6 6 0 0 1 12 0v9"/></svg></div>
-    </div>
-    <button class="ib" id="pz" aria-label="Mola"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
-  </div>
-  <button id="jb" aria-label="Zıpla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7M5 20l7-7 7 7"/></svg>Zıpla</button>
-  <div class="hint card" id="hint"><svg viewBox="0 0 40 40"><path d="M16 22V8a3 3 0 0 1 6 0v10l8 2a3 3 0 0 1 2 4l-2 9a4 4 0 0 1-4 3H18a4 4 0 0 1-3-1.5l-6-7a2.6 2.6 0 0 1 4-3.4z" fill="#fff" stroke="#2b1d33" stroke-width="2.6" stroke-linejoin="round"/></svg><span id="hintT">Zıplamak için dokun!</span></div>
-</section>
+                <!-- 3 Sekmeli Gezinme -->
+                <nav class="flex bg-slate-800/90 p-1 rounded-xl border border-slate-700/60 overflow-x-auto" aria-label="Ana Menü">
+                    <button onclick="switchTab('lab')" id="tab-btn-lab" class="tab-btn flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-blue-600 text-white shadow-sm whitespace-nowrap">
+                        1. Vektör Laboratuvarı
+                    </button>
+                    <button onclick="switchTab('summary')" id="tab-btn-summary" class="tab-btn flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 whitespace-nowrap">
+                        2. Konu Özeti
+                    </button>
+                    <button onclick="switchTab('quiz')" id="tab-btn-quiz" class="tab-btn flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 whitespace-nowrap">
+                        3. Kendini Dene
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
 
-<section id="pause" class="ui over" hidden>
-  <div class="card">
-    <h2>Mola</h2>
-    <p>Atın biraz soluklanıyor.</p>
-    <div class="row">
-      <button class="ib wide" id="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Ahır</button>
-      <button class="ib snd" aria-label="Sesi aç/kapat"></button>
-      <button class="big" id="pc"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>Devam</button>
-    </div>
-  </div>
-</section>
+    <!-- Ana İçerik Alanı -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-<section id="done" class="ui" hidden>
-  <div class="card in">
-    <svg id="rosette" viewBox="0 0 90 110" hidden><path d="M30 55L18 108l14-9 8 11 5-40zM60 55l12 53-14-9-8 11-5-40z" fill="#ff5b3a" stroke="#2b1d33" stroke-width="3" stroke-linejoin="round"/><g stroke="#2b1d33" stroke-width="3"><circle cx="45" cy="42" r="38" fill="#2fa0e8"/><circle cx="45" cy="42" r="26" fill="#ffc531"/></g><path d="M45 28l4.4 9 9.8 1.2-7.2 6.8 1.9 9.7L45 50l-8.9 4.7 1.9-9.7-7.2-6.8 9.8-1.2z" fill="#fff" stroke="#2b1d33" stroke-width="2.4" stroke-linejoin="round"/></svg>
-    <h2 id="dt">Harika!</h2>
-    <div class="stars" id="stars"></div>
-    <p id="dm"></p>
-    <div class="hearts" id="hearts" aria-label="Mutluluk"></div>
-    <div class="row">
-      <button class="ib wide" id="dh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Ahır</button>
-      <button class="big" id="dn"><span id="dnT">Sonraki yol</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    </div>
-  </div>
-</section>
+        <!-- ========================================================= -->
+        <!-- 1. SEKME: VEKTÖR LABORATUVARI                             -->
+        <!-- ========================================================= -->
+        <section id="tab-lab" class="space-y-5">
+            <!-- Mod Seçici Üst Çubuk -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="grid grid-cols-2 lg:flex gap-2" id="modeSelector">
+                        <button onclick="setLabMode('properties')" data-mode="properties" class="mode-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-left sm:text-center bg-blue-50 border-blue-500 text-blue-700 shadow-sm">
+                            Vektör Özellikleri &amp; Skaler Çarpım
+                        </button>
+                        <button onclick="setLabMode('tiptotail')" data-mode="tiptotail" class="mode-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-left sm:text-center bg-white border-slate-200 text-slate-600 hover:bg-slate-50">
+                            Uç Uca Ekleme Yöntemi
+                        </button>
+                        <button onclick="setLabMode('parallelogram')" data-mode="parallelogram" class="mode-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-left sm:text-center bg-white border-slate-200 text-slate-600 hover:bg-slate-50">
+                            Paralelkenar Yöntemi
+                        </button>
+                        <button onclick="setLabMode('linear')" data-mode="linear" class="mode-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-left sm:text-center bg-white border-slate-200 text-slate-600 hover:bg-slate-50">
+                            Aynı &amp; Zıt Yönlü (Doğrusal)
+                        </button>
+                    </div>
+                    <button onclick="resetCurrentMode()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors flex items-center justify-center gap-2 shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Sıfırla
+                    </button>
+                </div>
+            </div>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <g id="carrotI"><path d="M30 10C24 8 12 20 8 33c-.6 2 1 3.4 2.8 2.6C22 30 33 17 30 10z" fill="#ff8a1f" stroke="#2b1d33" stroke-width="2.6" stroke-linejoin="round"/><path d="M15 22l4 2M19 17l3 2M12 28l3 1.5" stroke="#c75a00" stroke-width="2" stroke-linecap="round"/><path d="M28 11c0-5 3-8 6-8M29 12c3-3 7-3 9-2M27 10c-2-3-1-7 1-8" stroke="#3f9b2f" stroke-width="3" stroke-linecap="round" fill="none"/></g>
-    <path id="starP" d="M12 2.2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.4l-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z"/>
-    <path id="heartP" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>
-  </defs>
-</svg>
+            <!-- Laboratuvar Ana Izgara: Sol/Orta Canvas + Sağ Kontrol & Bilgi Paneli -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Canvas Alanı (8 sütun) -->
+                <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <!-- Canvas Üst Bilgi & Hızlı Seçenekler -->
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600 font-medium" id="canvasHint">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                            <span>Vektörlerin ucundaki noktalardan tutup sürükleyebilirsiniz.</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2" id="gridControls">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer select-none">
+                                <input type="checkbox" id="chkSnap" checked class="rounded text-blue-600 focus:ring-blue-500">
+                                Izgaraya Yapıştır
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer select-none">
+                                <input type="checkbox" id="chkComponents" class="rounded text-blue-600 focus:ring-blue-500">
+                                Bileşenleri Göster
+                            </label>
+                            <label id="lblShowResultant" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer select-none hidden">
+                                <input type="checkbox" id="chkResultant" checked class="rounded text-emerald-600 focus:ring-emerald-500">
+                                Bileşkeyi (R) Göster
+                            </label>
+                        </div>
+                    </div>
 
-<script>
-{
-const $=id=>document.getElementById(id);
-const cv=$('cv'),c=cv.getContext('2d');
-const INK='#2b1d33';
-const COATS=[['#c97b3a','#9c5824','Kestane'],['#f6efe4','#d6c6b0','Beyaz'],['#4a3630','#2e211d','Yağız'],['#9aa0aa','#737a86','Kır'],['#eab05a','#c88d34','Altın']];
-const MANES=['#5a3418','#fff6dc','#ff7fb0','#8a63ff'];
-const BLANKS=['#ff5b3a','#2fa0e8','#ffc531','#4fb045'];
-const NAMES=[['Fındık',"Fındık'ı"],['Pamuk',"Pamuk'u"],['Yıldız',"Yıldız'ı"],['Bulut',"Bulut'u"],['Karamel',"Karamel'i"]];
-const LV=[
- {name:'Çiçekli Çayır',sky:['#56bdf5','#d8f3ff'],far:'#a7dc93',mid:'#6fc15b',grass:'#53ad43',dirt:'#e0ae6c',earth:'#b77e46',obs:['bale','log','puddle','bale'],tree:'round',fence:'#fff6e6',deco:'flower',set:0},
- {name:'Mantar Ormanı',sky:['#ffbe74','#fff1d2'],far:'#86b28c',mid:'#3d8656',grass:'#4b9a3d',dirt:'#cf9a5c',earth:'#8d5c33',obs:['log','rock','puddle','mush'],tree:'pine',fence:'#b77e46',deco:'mush',set:0},
- {name:'Gün Batımı Sahili',sky:['#ff7a86','#ffd8a0'],far:'#2c9bc4',mid:'#efbf7c',grass:'#f7d896',dirt:'#f2cc88',earth:'#e2ad69',obs:['castle','rock','puddle','castle'],tree:'palm',fence:null,deco:'shell',set:1}
-];
+                    <!-- Responsive Canvas Kapsayıcı -->
+                    <div id="canvasContainer" class="relative w-full h-[380px] sm:h-[480px] bg-white">
+                        <canvas id="vectorCanvas" class="w-full h-full block"></canvas>
+                        <!-- Sol Alt Renk Göstergesi (Legend) -->
+                        <div id="canvasLegend" class="absolute bottom-3 left-3 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-xl px-3 py-2 text-xs shadow-sm flex flex-wrap gap-3 pointer-events-none">
+                            <!-- JS ile dinamik doldurulur -->
+                        </div>
+                    </div>
+                </div>
 
-let st={coat:0,mane:2,blank:1,name:0,mode:0,lv:0,best:[0,0,0],snd:true,talked:false};
-const save=()=>{try{localStorage.setItem('dortnala1',JSON.stringify(st))}catch(e){}};
+                <!-- Sağ Kontrol ve Canlı Hesaplama Paneli (4 sütun) -->
+                <div class="lg:col-span-4 space-y-4">
+                    <!-- Moda Özel Kontroller Kartı -->
+                    <div id="modeControlsCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+                        <!-- JS ile aktif moda göre doldurulur -->
+                    </div>
 
-let dpr=1,S=1,W=900,H=540,gy=460,scene='home',paused=false,last=0,T=0;
-let R=null,F=null;
-const A={rear:0,nod:0,hop:0,blink:0,blinkT:2.5,chew:0};
-let P=[]; // particles
-let spot={x:300,y:60,w:400,h:400},cardR=null;
+                    <!-- Canlı Hesaplamalar ve Vektör Özellikleri Kartı -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Canlı Hesaplamalar</h3>
+                            <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">1 kare = 1 br</span>
+                        </div>
+                        <div id="liveStats" class="space-y-2.5 text-sm">
+                            <!-- JS ile dinamik güncellenir -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-/* ---------- audio ---------- */
-let ac=null,master=null,musT=0,musStep=0;
-function au(){
-  if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}catch(e){ac=null}}
-  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
-  return ac;
-}
-function tone(f,d,type,v,f2,delay){
-  if(!st.snd||!au())return;
-  const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
-  o.type=type||'sine';o.frequency.setValueAtTime(f,t);
-  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.2,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05);
-}
-function noise(d,v,fq,delay){
-  if(!st.snd||!au())return;
-  const t=ac.currentTime+(delay||0),n=Math.floor(ac.sampleRate*d),b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);
-  for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
-  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
-  s.buffer=b;f.type='bandpass';f.frequency.value=fq||800;f.Q.value=1.2;g.gain.value=v||.3;
-  s.connect(f);f.connect(g);g.connect(master);s.start(t);
-}
-const sfx={
-  jump:()=>tone(320,.22,'square',.08,700),
-  carrot:n=>{const b=660*Math.pow(1.06,Math.min(n,12));tone(b,.09,'triangle',.18);tone(b*1.5,.14,'triangle',.15,0,.06)},
-  shoe:()=>[0,4,7,12].forEach((s,i)=>tone(523*Math.pow(2,s/12),.18,'triangle',.16,0,i*.07)),
-  bump:()=>{tone(180,.3,'triangle',.25,70);noise(.15,.25,300)},
-  splash:()=>{noise(.35,.35,1400);noise(.2,.2,2600,.05)},
-  clop:i=>tone(i?190:240,.05,'triangle',.07,120),
-  bfly:()=>[0,7,12,16].forEach((s,i)=>tone(880*Math.pow(2,s/12),.12,'sine',.12,0,i*.05)),
-  neigh:()=>{if(!st.snd||!au())return;const t=ac.currentTime,o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain(),f=ac.createBiquadFilter();
-    o.type='sawtooth';o.frequency.setValueAtTime(620,t);o.frequency.linearRampToValueAtTime(900,t+.15);o.frequency.exponentialRampToValueAtTime(380,t+.75);
-    l.frequency.value=24;lg.gain.value=60;l.connect(lg);lg.connect(o.frequency);
-    f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.11,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.8);
-    o.connect(f);f.connect(g);g.connect(master);o.start(t);l.start(t);o.stop(t+.85);l.stop(t+.85)},
-  munch:()=>{noise(.06,.3,1800);noise(.06,.25,1500,.14);noise(.06,.2,1700,.28)},
-  win:()=>[0,4,7,12,7,12,16].forEach((s,i)=>tone(523*Math.pow(2,s/12),.22,'square',.06,0,i*.11)),
-  pick:()=>tone(990,.08,'triangle',.14)
-};
-const MEL=[0,4,7,4,9,7,4,2, 0,2,4,7,4,2,0,-1, 7,9,12,9,7,4,7,9, 12,9,7,4,2,4,0,-1];
-function music(){
-  if(!st.snd||!ac||ac.state!=='running'||paused||!(scene==='ride'||scene==='home'))return;
-  const step=.2;
-  if(musT<ac.currentTime)musT=ac.currentTime+.05;
-  while(musT<ac.currentTime+.3){
-    const n=MEL[musStep%MEL.length],dl=musT-ac.currentTime;
-    if(n>=0)tone(523*Math.pow(2,n/12),.18,'triangle',.045,0,dl);
-    if(musStep%4===0)tone(131*Math.pow(2,[0,5,7,0][(musStep>>3)%4]/12),.35,'sine',.07,0,dl);
-    musStep++;musT+=step;
-  }
-}
-function say(txt){if(!st.snd)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='tr-TR';u.rate=.95;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+        <!-- ========================================================= -->
+        <!-- 2. SEKME: KONU ÖZETİ                                      -->
+        <!-- ========================================================= -->
+        <section id="tab-summary" class="hidden space-y-6">
+            <!-- Giriş Başlığı -->
+            <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-6 shadow-md">
+                <h2 class="text-2xl font-bold mb-2">Vektörler Konu Özeti (9. Sınıf)</h2>
+                <p class="text-slate-300 text-sm sm:text-base max-w-3xl">
+                    Fizikte büyüklükler <strong>skaler</strong> ve <strong>vektörel</strong> olmak üzere ikiye ayrılır. Yönlendirilmiş doğru parçasına <strong>vektör</strong> denir ve üzerine ok işareti konularak (<span class="vec text-blue-400">A</span>) gösterilir.
+                </p>
+            </div>
 
-/* ---------- helpers ---------- */
-const rnd=k=>{const s=Math.sin(k*127.1+311.7)*43758.5453;return s-Math.floor(s)};
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function ell(x,y,rx,ry,r){c.beginPath();c.ellipse(x,y,rx,ry,r||0,0,Math.PI*2)}
-function circ(x,y,r){c.beginPath();c.arc(x,y,r,0,Math.PI*2)}
-function rr(x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
-function inkfill(col,lw){c.lineWidth=lw||3;c.strokeStyle=INK;c.lineJoin='round';c.stroke();c.fillStyle=col;c.fill()}
+            <!-- Kart 1: Vektörün 4 Temel Özelliği + İnteraktif SVG -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-1">1. Bir Vektörün 4 Temel Özelliği</h3>
+                <p class="text-sm text-slate-500 mb-4">Aşağıdaki özellik kartlarına tıklayarak şema üzerinde ilgili bölümü inceleyebilirsiniz.</p>
 
-/* ---------- the pony ---------- */
-function leg(px,py,a1,a2,col,w,mode){
-  const L1=30,L2=29,kx=px+Math.sin(a1)*L1,ky=py+Math.cos(a1)*L1,a=a1+a2,fx=kx+Math.sin(a)*L2,fy=ky+Math.cos(a)*L2;
-  c.lineCap='round';c.lineJoin='round';
-  if(mode==='o'){c.strokeStyle=INK;c.lineWidth=w+6;c.beginPath();c.moveTo(px,py);c.lineTo(kx,ky);c.lineTo(fx,fy);c.stroke();return}
-  c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(px,py);c.lineTo(kx,ky);c.lineTo(fx,fy);c.stroke();
-  c.save();c.translate(fx,fy);c.rotate(-a);c.fillStyle='#3b2a24';c.strokeStyle=INK;c.lineWidth=2.5;rr(-w*.55,-1,w*1.1,8,3);c.fill();c.stroke();c.restore();
-}
-function legAngles(p,front,o){
-  if(o.air)return front?[.75,-1.7]:[-.7,1.3];
-  if(!o.run)return [front?.04:-.03,0];
-  const s=Math.sin(p);
-  return front?[s*.6,-Math.max(0,Math.sin(p+1.3))*1.4]:[s*.55,Math.max(0,Math.sin(p-1.2))*1.1];
-}
-function horse(x,y,s,o){
-  const [cb,cd]=COATS[st.coat],mn=MANES[st.mane],bl=BLANKS[st.blank],g=o.g||0,t=o.t||0;
-  c.save();c.translate(x,y);c.scale(s,s);
-  // ground shadow
-  c.fillStyle='rgba(43,29,51,.18)';ell(10,2,70+(o.air?-20:0),7);c.fill();
-  if(o.lift)c.translate(0,-o.lift);
-  if(o.rear){c.translate(-48,0);c.rotate(-o.rear);c.translate(48,0)}
-  const bob=o.run&&!o.air?-Math.abs(Math.sin(g))*5:Math.sin(t*2)*1.2;
-  const lp=[g,g+.7,g+Math.PI,g+Math.PI+.7];
-  const legsAt=[[36,-68,1,lp[1]],[-38,-68,0,lp[3]]],near=[[42,-68,1,lp[0]],[-32,-68,0,lp[2]]];
-  // far legs
-  for(const m of['o','f'])for(const[lx,ly,fr,p]of legsAt){const[a1,a2]=legAngles(p,fr,o);leg(lx,ly+bob,a1,a2,cd,13,m)}
-  c.translate(0,bob);
-  // tail
-  const sw=Math.sin(t*(o.run?15:3.2))*(o.run?7:6);
-  for(const m of['o','f']){
-    c.lineCap='round';c.strokeStyle=m==='o'?INK:mn;
-    for(let i=-1;i<=1;i++){
-      c.lineWidth=m==='o'?17:11;c.beginPath();c.moveTo(-56,-96);
-      if(o.run||o.air)c.quadraticCurveTo(-90,-104+i*5+sw*.4,-118,-80+i*9+sw);
-      else c.quadraticCurveTo(-82+i*3,-94+i*4,-80+i*7+sw,-36+i*5);
-      c.stroke();
-    }
-  }
-  // body group: outline pass then fill pass
-  const headA=(o.headA||0);
-  const shapes=m=>{
-    const col=m==='o'?null:cb;
-    const doit=()=>{if(m==='o'){c.lineWidth=6;c.strokeStyle=INK;c.lineJoin='round';c.stroke()}else{c.fillStyle=col;c.fill()}};
-    ell(0,-84,60,31);doit();circ(-36,-88,31);doit();circ(40,-86,27);doit();
-    c.beginPath();c.moveTo(18,-104);c.quadraticCurveTo(38,-152,64,-170);c.lineTo(92,-152);c.quadraticCurveTo(70,-122,64,-74);c.closePath();doit();
-    c.save();c.translate(66,-150);c.rotate(headA);c.translate(-66,150);
-    ell(90,-150,29,17,.58);doit();circ(106,-130,16);doit();
-    c.beginPath();c.moveTo(67,-166);c.quadraticCurveTo(66,-188,72,-198);c.quadraticCurveTo(84,-184,82,-168);c.closePath();doit();
-    c.restore();
-  };
-  shapes('o');
-  for(const[lx,ly,fr,p]of near){const[a1,a2]=legAngles(p,fr,o);leg(lx,ly,a1,a2,cb,14,'o')}
-  shapes('f');
-  for(const[lx,ly,fr,p]of near){const[a1,a2]=legAngles(p,fr,o);leg(lx,ly,a1,a2,cb,14,'f')}
-  // belly shade + shine
-  c.save();ell(0,-84,60,31);c.clip();c.fillStyle=cd;ell(-4,-58,66,15);c.fill();c.fillStyle='rgba(255,255,255,.28)';ell(-6,-104,34,6);c.fill();c.restore();
-  // neck mane
-  c.lineCap='round';
-  for(const m of['o','f']){
-    c.fillStyle=m==='o'?INK:mn;
-    for(let i=0;i<7;i++){
-      const k=i/6,u=1-k,px=u*u*64+2*u*k*36+k*k*16,py=u*u*-172+2*u*k*-150+k*k*-104;
-      const wv=Math.sin(t*(o.run?16:3)+i)*(o.run?3:1.5);
-      circ(px-6+(o.run?-4*k:0)+wv,py-3,(m==='o'?14:11)-i*.4);c.fill();
-    }
-  }
-  // blanket + saddle
-  c.beginPath();c.moveTo(-30,-114);c.lineTo(22,-114);c.quadraticCurveTo(26,-100,22,-86);
-  for(let i=0;i<5;i++)c.quadraticCurveTo(17-i*10.4,-80,12-i*10.4-.4,-86);
-  c.lineTo(-30,-88);c.closePath();inkfill(bl,3);
-  c.fillStyle='#fff';for(let i=0;i<5;i++){circ(17-i*10.4,-91,2.4);c.fill()}
-  c.beginPath();c.moveTo(-24,-112);c.quadraticCurveTo(-26,-128,-18,-126);c.quadraticCurveTo(-4,-114,8,-118);c.quadraticCurveTo(16,-126,18,-116);c.closePath();inkfill('#7b4a2a',3);
-  // head details
-  c.save();c.translate(66,-150);c.rotate(headA);c.translate(-66,150);
-  const chew=o.chew?Math.abs(Math.sin(o.chew*18))*4:0;
-  c.fillStyle=cd;circ(108,-127+chew*.5,12);c.fill();
-  c.fillStyle=INK;ell(115,-131,2.6,3.6,.4);c.fill();
-  c.strokeStyle=INK;c.lineWidth=2.6;c.beginPath();c.arc(104,-121+chew,6,.3,1.9);c.stroke();
-  c.fillStyle='rgba(255,110,150,.45)';circ(96,-142,6);c.fill();
-  c.fillStyle='rgba(255,140,170,.7)';ell(74,-183,3,8,-.15);c.fill();
-  if(o.blink>0){c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.arc(84,-158,5,.2,Math.PI-.2);c.stroke()}
-  else{c.fillStyle='#fff';ell(84,-158,6.5,7.5);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();c.fillStyle=INK;circ(86,-157,4.4);c.fill();c.fillStyle='#fff';circ(87.5,-159,1.6);c.fill()}
-  // forelock
-  for(const m of['o','f']){c.fillStyle=m==='o'?INK:mn;const e=m==='o'?3:0;circ(73,-170,8+e);c.fill();circ(80,-166,6+e);c.fill()}
-  c.restore();
-  // rider
-  rider(o);
-  c.restore();
-}
-function rider(o){
-  c.save();c.translate(-6,-118);c.rotate(o.run||o.air?.2:.04);
-  c.lineCap='round';c.lineJoin='round';
-  // leg
-  c.strokeStyle=INK;c.lineWidth=13;c.beginPath();c.moveTo(0,-4);c.lineTo(14,8);c.lineTo(9,30);c.stroke();
-  c.strokeStyle='#2f5fa8';c.lineWidth=8;c.stroke();
-  c.fillStyle='#3b2a24';rr(4,26,16,8,4);c.fill();c.strokeStyle=INK;c.lineWidth=2.5;c.stroke();
-  // torso
-  rr(-11,-40,21,40,9);inkfill('#7a4bd1',3);
-  // arm
-  c.strokeStyle=INK;c.lineWidth=10;c.beginPath();c.moveTo(2,-32);c.lineTo(20,-18);c.lineTo(36,-20);c.stroke();
-  c.strokeStyle='#7a4bd1';c.lineWidth=5.5;c.stroke();
-  c.fillStyle='#f2c29b';circ(37,-20,4.5);c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();
-  // head
-  circ(0,-54,13);inkfill('#f2c29b',3);
-  c.fillStyle=INK;circ(6,-55,2);c.fill();
-  c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(5,-50,4,.3,1.6);c.stroke();
-  c.fillStyle='rgba(255,110,150,.5)';circ(9,-50,3);c.fill();
-  // helmet
-  c.beginPath();c.arc(-1,-57,15,Math.PI,0);c.lineTo(20,-57);c.lineTo(20,-54);c.lineTo(-16,-54);c.closePath();inkfill('#ff5b3a',3);
-  c.fillStyle='#fff';circ(-3,-66,3);c.fill();
-  c.restore();
-  // reins
-  c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(30,-140);c.quadraticCurveTo(70,-128,100,-134);c.stroke();
-}
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- İnteraktif SVG Şema -->
+                    <div class="lg:col-span-6 bg-slate-50 rounded-xl border border-slate-200 p-4 flex items-center justify-center">
+                        <svg viewBox="0 0 360 190" class="w-full max-w-md h-auto">
+                            <!-- Izgara çizgileri -->
+                            <defs>
+                                <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+                                </pattern>
+                            </defs>
+                            <rect width="360" height="190" fill="url(#smallGrid)" rx="8" />
 
-/* ---------- items & obstacles ---------- */
-function carrot(x,y,s,r){
-  c.save();c.translate(x,y);c.rotate(r||0);c.scale(s,s);
-  c.lineCap='round';c.strokeStyle='#3f9b2f';c.lineWidth=5;
-  c.beginPath();c.moveTo(0,-14);c.quadraticCurveTo(-4,-26,-10,-30);c.moveTo(0,-14);c.quadraticCurveTo(2,-28,8,-32);c.moveTo(0,-14);c.lineTo(0,-30);c.stroke();
-  c.beginPath();c.moveTo(-10,-14);c.quadraticCurveTo(0,-20,10,-14);c.quadraticCurveTo(6,8,0,24);c.quadraticCurveTo(-6,8,-10,-14);c.closePath();inkfill('#ff8a1f',3);
-  c.strokeStyle='#c75a00';c.lineWidth=2;c.beginPath();c.moveTo(-6,-4);c.lineTo(-1,-3);c.moveTo(6,4);c.lineTo(1,5);c.moveTo(-4,12);c.lineTo(0,12);c.stroke();
-  c.restore();
-}
-function shoe(x,y,s,t){
-  c.save();c.translate(x,y);c.scale(s,s);
-  c.fillStyle='rgba(255,230,120,.45)';circ(0,0,30+Math.sin(t*6)*4);c.fill();
-  c.lineCap='round';c.strokeStyle=INK;c.lineWidth=15;c.beginPath();c.arc(0,-2,15,Math.PI*.85,Math.PI*2.15,true);c.stroke();
-  c.strokeStyle='#ffc531';c.lineWidth=9;c.stroke();
-  c.fillStyle=INK;for(const a of[2.9,2.2,1.5,.9,.25]){circ(Math.cos(a+Math.PI)*15*-1,-2-Math.sin(a)*15,1.6);c.fill()}
-  c.restore();
-}
-function obstacle(o,x,y){
-  c.save();c.translate(x+o.w/2,y);
-  if(o.hit){c.translate(o.fx,o.fy);c.rotate(o.fr)}
-  const w=o.w,h=o.h;
-  switch(o.k){
-    case 'bale':
-      rr(-w/2,-h,w,h,10);inkfill('#f0c050',3);
-      c.strokeStyle='#c99628';c.lineWidth=2;for(let i=1;i<4;i++){c.beginPath();c.moveTo(-w/2+6,-h+i*h/4);c.lineTo(w/2-6,-h+i*h/4+2);c.stroke()}
-      c.strokeStyle='#d9472b';c.lineWidth=4;c.beginPath();c.moveTo(-w/5,-h);c.lineTo(-w/5,0);c.moveTo(w/5,-h);c.lineTo(w/5,0);c.stroke();
-      break;
-    case 'log':
-      rr(-w/2,-h,w,h,h/2);inkfill('#9a5f33',3);
-      c.strokeStyle='#7a4521';c.lineWidth=2.5;c.beginPath();c.moveTo(-w/2+14,-h*.62);c.lineTo(w/4,-h*.62);c.moveTo(-w/4,-h*.3);c.lineTo(w/2-20,-h*.3);c.stroke();
-      ell(w/2-h/2+2,-h/2,h/2-3,h/2-1);inkfill('#e7b77c',3);
-      c.strokeStyle='#b8834a';c.lineWidth=2;ell(w/2-h/2+2,-h/2,h/4,h/4);c.stroke();
-      c.fillStyle='#5fb34e';ell(-w/6,-h-3,9,5);c.fill();
-      break;
-    case 'rock':
-      c.beginPath();c.moveTo(-w/2,0);c.quadraticCurveTo(-w/2,-h*.8,-w/6,-h);c.quadraticCurveTo(w/3,-h*1.05,w/2,-h*.35);c.lineTo(w/2,0);c.closePath();inkfill('#a5a3ad',3);
-      c.fillStyle='#c6c4cc';ell(-w/8,-h*.72,w/6,h/8,-.2);c.fill();
-      c.fillStyle='#6fbf5a';ell(-w/5,-h*.92,w/7,h/9);c.fill();
-      break;
-    case 'mush':
-      rr(-9,-h*.55,18,h*.55,6);inkfill('#fff3dd',3);
-      c.beginPath();c.moveTo(-w/2,-h*.48);c.quadraticCurveTo(-w/2,-h,0,-h);c.quadraticCurveTo(w/2,-h,w/2,-h*.48);c.closePath();inkfill('#ff4f3d',3);
-      c.fillStyle='#fff';circ(-12,-h*.72,5);c.fill();circ(10,-h*.8,6);c.fill();circ(-1,-h*.58,3.5);c.fill();
-      break;
-    case 'castle':
-      c.beginPath();c.moveTo(-w/2,0);c.lineTo(-w/2,-h*.55);for(let i=0;i<4;i++){const bx=-w/2+i*w/4;c.lineTo(bx,-h*.65);c.lineTo(bx+w/8,-h*.65);c.lineTo(bx+w/8,-h*.55);c.lineTo(bx+w/4,-h*.55)}c.lineTo(w/2,0);c.closePath();inkfill('#f3c77d',3);
-      rr(-12,-h,24,h*.5,3);inkfill('#f3c77d',3);
-      c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(0,-h);c.lineTo(0,-h-16);c.stroke();
-      c.beginPath();c.moveTo(0,-h-16);c.lineTo(14,-h-11);c.lineTo(0,-h-6);c.closePath();inkfill('#ff5b3a',2);
-      c.fillStyle=INK;rr(-6,-14,12,14,6);c.fill();
-      break;
-    case 'puddle':
-      ell(0,-2,w/2,9);inkfill(R&&R.lv===2?'#5ac8ea':'#6cc6f0',3);
-      c.fillStyle='rgba(255,255,255,.7)';ell(-w/6,-4,w/8,2.4);c.fill();
-      break;
-  }
-  c.restore();
-}
-function butterfly(b,t){
-  c.save();c.translate(b.x,b.y);const f=Math.abs(Math.sin(t*14+b.ph));
-  c.fillStyle='rgba(255,255,255,.35)';circ(0,0,34);c.fill();
-  c.scale(1,1);
-  for(const sgn of[-1,1]){
-    c.save();c.scale(sgn*(.25+f*.75),1);
-    ell(12,-8,14,11,-.4);inkfill(b.col,2.5);ell(10,8,9,7,.4);inkfill(b.col,2.5);
-    c.fillStyle='#fff';circ(13,-9,3.5);c.fill();
-    c.restore();
-  }
-  c.fillStyle=INK;rr(-3,-12,6,24,3);c.fill();
-  c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(-1,-11);c.lineTo(-6,-20);c.moveTo(1,-11);c.lineTo(6,-20);c.stroke();
-  c.restore();
-}
+                            <!-- Doğrultu (kesikli çizgi) -->
+                            <line id="svg-prop-line" x1="20" y1="150" x2="340" y2="30" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,6" class="transition-all duration-300" />
+                            <text x="270" y="25" fill="#64748b" font-size="11" font-weight="600">Doğrultu (d)</text>
 
-/* ---------- scenery ---------- */
-function hillY(wx,base,amp,seed){return base-amp*(.6*Math.sin(wx*.0034+seed)+.4*Math.sin(wx*.0091+seed*3))}
-function hills(off,f,base,amp,col,seed){
-  c.beginPath();c.moveTo(0,H);
-  for(let x=0;x<=W+16;x+=16)c.lineTo(x,hillY(x+off*f,base,amp,seed));
-  c.lineTo(W,H);c.closePath();c.fillStyle=col;c.fill();
-}
-function stamp(off,f,sp,seed,fn){
-  const o=off*f,k0=Math.floor(o/sp)-1,k1=k0+Math.ceil(W/sp)+3;
-  for(let k=k0;k<k1;k++){const r=rnd(k+seed*100);fn(k*sp+r*sp*.6-o,r,k)}
-}
-function tree(type,x,y,s,shade){
-  c.save();c.translate(x,y);c.scale(s,s);
-  if(type==='round'){
-    rr(-6,-40,12,42,4);c.fillStyle='#8a5530';c.fill();
-    c.fillStyle=shade;circ(-16,-52,20);c.fill();circ(16,-54,20);c.fill();circ(0,-74,24);c.fill();
-    c.fillStyle='rgba(255,255,255,.18)';circ(-6,-82,9);c.fill();
-    c.fillStyle='#ff5b6a';circ(-14,-56,3.5);c.fill();circ(12,-66,3.5);c.fill();circ(4,-48,3.5);c.fill();
-  }else if(type==='pine'){
-    rr(-5,-22,10,24,3);c.fillStyle='#6b4325';c.fill();c.fillStyle=shade;
-    for(let i=0;i<3;i++){c.beginPath();c.moveTo(-32+i*6,-18-i*26);c.lineTo(0,-64-i*26);c.lineTo(32-i*6,-18-i*26);c.closePath();c.fill()}
-  }else{
-    c.strokeStyle='#8a5530';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(10,-50,-2,-100);c.stroke();
-    c.fillStyle=shade;for(const a of[-2.6,-1.9,-1.2,-.5,.2]){c.save();c.translate(-2,-100);c.rotate(a);ell(26,0,30,8);c.fill();c.restore()}
-    c.fillStyle='#7a4a24';circ(4,-96,5);c.fill();circ(-6,-94,5);c.fill();
-  }
-  c.restore();
-}
-function cloud(x,y,s){c.fillStyle='rgba(255,255,255,.92)';c.save();c.translate(x,y);c.scale(s,s);ell(0,0,46,16);c.fill();circ(-18,-8,18);c.fill();circ(8,-16,22);c.fill();circ(28,-4,14);c.fill();c.restore()}
-function sky(L,off){
-  const g=c.createLinearGradient(0,0,0,gy);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
-  // sun
-  if(L.set){const sx=W*.7,sy=gy-150;c.fillStyle='rgba(255,236,170,.35)';circ(sx,sy,120);c.fill();c.fillStyle='#ffe07a';circ(sx,sy,80);c.fill()}
-  else{const sx=W*.82,sy=Math.max(70,gy*.2);c.save();c.translate(sx,sy);c.rotate(T*.2);c.fillStyle='rgba(255,224,120,.5)';for(let i=0;i<10;i++){c.rotate(Math.PI/5);c.beginPath();c.moveTo(-8,-50);c.lineTo(0,-74);c.lineTo(8,-50);c.fill()}c.restore();circ(sx,sy,44);c.fillStyle='#ffd23a';c.fill();c.strokeStyle='#f3a81c';c.lineWidth=4;c.stroke()}
-  for(let k=0;k<5;k++){const sp=W+300,x=((k*sp/5+rnd(k)*120-off*.05-T*8)%sp+sp)%sp-150;cloud(x,gy*(.12+rnd(k+9)*.3),.7+rnd(k+3)*.6)}
-}
-function scenery(L,off,lv){
-  sky(L,off);
-  if(lv===2){
-    // sea
-    const sy=gy-140,g=c.createLinearGradient(0,sy,0,gy);g.addColorStop(0,'#2c9bc4');g.addColorStop(1,'#7fd6e8');c.fillStyle=g;c.fillRect(0,sy,W,gy-sy);
-    c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=3;c.lineCap='round';
-    for(let r=0;r<4;r++){const yy=sy+14+r*26,sp=90+r*20,o=(off*(.2+r*.12)+T*20)%sp;for(let x=-o;x<W;x+=sp){c.beginPath();c.moveTo(x,yy);c.quadraticCurveTo(x+12,yy-6,x+24,yy);c.stroke()}}
-    c.fillStyle='rgba(255,224,140,.5)';c.fillRect(W*.7-60,sy,120,3);
-    hills(off,.5,gy-12,16,L.mid,1);
-    stamp(off,.5,340,3,(x,r)=>tree('palm',x,hillY(x+off*.5,gy-12,16,1)+4,.8+r*.5,'#2f9a52'));
-  }else{
-    hills(off,.18,gy-150,40,L.far,lv*2+1);
-    stamp(off,.18,150,lv+5,(x,r)=>{const y=hillY(x+off*.18,gy-150,40,lv*2+1);tree(L.tree,x,y+6,.45+r*.3,lv?'#5f9a72':'#8acb78')});
-    hills(off,.42,gy-70,30,L.mid,lv*3+2);
-    if(lv===0){const bx=900-(off*.42)%2600;if(bx>-200&&bx<W+200)barn(bx,hillY(bx+off*.42,gy-70,30,2)+8,.8)}
-    stamp(off,.42,230,lv+9,(x,r)=>{const y=hillY(x+off*.42,gy-70,30,lv*3+2);tree(L.tree,x,y+8,.8+r*.4,lv?'#2f6e45':'#4ea84a')});
-  }
-  // fence
-  if(L.fence){
-    const sp=96,o=(off*.92)%sp;c.lineCap='round';
-    for(const m of[0,1]){c.strokeStyle=m?L.fence:INK;c.lineWidth=m?6:10;
-      c.beginPath();c.moveTo(0,gy-44);c.lineTo(W,gy-44);c.moveTo(0,gy-24);c.lineTo(W,gy-24);c.stroke();
-      c.lineWidth=m?9:13;c.beginPath();for(let x=-o;x<W+sp;x+=sp){c.moveTo(x,gy-6);c.lineTo(x,gy-56)}c.stroke()}
-  }
-  ground(L,off);
-}
-function ground(L,off){
-  c.fillStyle=L.earth;c.fillRect(0,gy,W,H-gy);
-  c.fillStyle=L.dirt;c.fillRect(0,gy+10,W,Math.min(64,H-gy));
-  c.fillStyle='rgba(255,255,255,.18)';const o=off%120;for(let x=-o;x<W;x+=120){rr(x,gy+30,46,6,3);c.fill();rr(x+70,gy+50,30,5,3);c.fill()}
-  c.fillStyle=L.grass;c.fillRect(0,gy-4,W,14);const o2=off%26;for(let x=-o2;x<W+26;x+=26){circ(x,gy+8,9);c.fill()}
-  // deep earth pebbles for tall screens
-  if(H-gy>120){c.fillStyle='rgba(0,0,0,.08)';stamp(off,1,70,7,(x,r)=>{for(let j=0;j<4;j++){const yy=gy+100+j*90+r*40;if(yy<H-10){ell(x+j*13,yy,10+r*8,6+r*3);c.fill()}}})}
-}
-function deco(L,off){
-  stamp(off,1,140,11,(x,r)=>{
-    const y=gy+18+r*30;
-    if(L.deco==='flower'){c.strokeStyle='#3f8a35';c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-16);c.stroke();c.fillStyle=['#ff7fb0','#fff','#ffc531','#8a63ff'][Math.floor(r*4)];for(let i=0;i<5;i++){circ(x+Math.cos(i*1.26)*5,y-16+Math.sin(i*1.26)*5,4);c.fill()}c.fillStyle='#ffc531';circ(x,y-16,3);c.fill()}
-    else if(L.deco==='mush'){c.fillStyle='#fff3dd';rr(x-3,y-10,6,10,2);c.fill();c.fillStyle='#ff4f3d';c.beginPath();c.arc(x,y-9,9,Math.PI,0);c.fill();c.fillStyle='#fff';circ(x-3,y-13,1.8);c.fill()}
-    else{c.save();c.translate(x,y);c.rotate(r*3);c.fillStyle=r>.5?'#ff9a7a':'#fff0e0';c.beginPath();for(let i=0;i<5;i++){c.lineTo(Math.cos(i*1.257)*10,Math.sin(i*1.257)*10);c.lineTo(Math.cos(i*1.257+.63)*4,Math.sin(i*1.257+.63)*4)}c.closePath();c.fill();c.restore()}
-  });
-}
-function barn(x,y,s){
-  c.save();c.translate(x,y);c.scale(s,s);
-  c.beginPath();c.moveTo(-70,0);c.lineTo(-70,-70);c.lineTo(-40,-108);c.lineTo(40,-108);c.lineTo(70,-70);c.lineTo(70,0);c.closePath();inkfill('#e0473a',4);
-  c.beginPath();c.moveTo(-80,-66);c.lineTo(-44,-114);c.lineTo(44,-114);c.lineTo(80,-66);c.lineWidth=10;c.strokeStyle=INK;c.lineCap='round';c.stroke();c.lineWidth=5;c.strokeStyle='#fff';c.stroke();
-  rr(-26,-56,52,56,2);inkfill('#fff4e2',3);c.strokeStyle='#e0473a';c.lineWidth=5;c.beginPath();c.moveTo(-22,-52);c.lineTo(22,-4);c.moveTo(22,-52);c.lineTo(-22,-4);c.stroke();
-  rr(-12,-96,24,20,3);inkfill('#fff4e2',3);
-  c.restore();
-}
+                            <!-- Büyüklük / Şiddet parantezi -->
+                            <path id="svg-prop-mag" d="M 98 135 L 268 71" stroke="#16a34a" stroke-width="3" stroke-dasharray="4,3" opacity="0.35" class="transition-all duration-300"/>
 
-/* ---------- particles ---------- */
-function puff(x,y,type,n,col,txt){
-  for(let i=0;i<n;i++){
-    const a=Math.random()*Math.PI*2,v=type==='dust'?30+Math.random()*30:80+Math.random()*160;
-    P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(type==='heart'?120:type==='drop'?220:0),life:type==='txt'?1.1:.6+Math.random()*.6,max:1,type,col,txt,r:type==='conf'?Math.random()*6:4+Math.random()*6,rot:Math.random()*6});
-    P[P.length-1].max=P[P.length-1].life;
-  }
-}
-function updP(dt,drift){
-  for(const p of P){
-    p.life-=dt;p.x+=(p.vx-(drift||0))*dt;p.y+=p.vy*dt;
-    if(p.type==='drop'||p.type==='conf'||p.type==='crumb')p.vy+=600*dt;
-    else if(p.type==='txt')p.vy=-70;
-    else{p.vx*=.95;p.vy*=.95}
-    p.rot+=dt*6;
-  }
-  P=P.filter(p=>p.life>0);
-}
-function drawP(){
-  for(const p of P){
-    const a=clamp(p.life/p.max,0,1);c.globalAlpha=p.type==='txt'?Math.min(1,a*2):a;
-    if(p.type==='dust'){c.fillStyle='rgba(255,246,230,.9)';circ(p.x,p.y,p.r*(2-a)*1.4);c.fill()}
-    else if(p.type==='spark'){c.save();c.translate(p.x,p.y);c.rotate(p.rot);c.fillStyle=p.col||'#ffe066';c.beginPath();for(let i=0;i<4;i++){c.lineTo(0,-10);c.lineTo(3,-3);c.rotate(Math.PI/2)}c.fill();c.restore()}
-    else if(p.type==='heart'){c.save();c.translate(p.x,p.y);c.scale(1.2,1.2);c.fillStyle='#ff6f9c';c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.moveTo(0,6);c.bezierCurveTo(-12,-2,-8,-12,0,-6);c.bezierCurveTo(8,-12,12,-2,0,6);c.fill();c.stroke();c.restore()}
-    else if(p.type==='drop'){c.fillStyle='#7fd3f5';circ(p.x,p.y,p.r*.8);c.fill()}
-    else if(p.type==='crumb'){c.fillStyle='#ff8a1f';circ(p.x,p.y,3);c.fill()}
-    else if(p.type==='conf'){c.save();c.translate(p.x,p.y);c.rotate(p.rot);c.fillStyle=p.col;c.fillRect(-5,-3,10,6);c.restore()}
-    else if(p.type==='txt'){c.font='900 30px Grandstander,"Comic Sans MS",sans-serif';c.textAlign='center';c.lineWidth=7;c.strokeStyle=INK;c.lineJoin='round';c.strokeText(p.txt,p.x,p.y);c.fillStyle=p.col||'#fff';c.fillText(p.txt,p.x,p.y)}
-  }
-  c.globalAlpha=1;
-}
-const CONF=['#ff5b3a','#ffc531','#4fb045','#2fa0e8','#ff7fb0','#8a63ff'];
-function confetti(n){for(let i=0;i<n;i++)P.push({x:Math.random()*W,y:-20-Math.random()*200,vx:(Math.random()-.5)*120,vy:Math.random()*80,life:2.5+Math.random(),max:3,type:'conf',col:CONF[i%6],r:5,rot:Math.random()*6})}
+                            <!-- Ana Vektör Gövdesi -->
+                            <line id="svg-prop-body" x1="90" y1="124" x2="252" y2="63" stroke="#2563eb" stroke-width="5" stroke-linecap="round" class="transition-all duration-300" />
 
-/* ---------- layout ---------- */
-function resize(){
-  dpr=Math.min(window.devicePixelRatio||1,2);
-  const w=innerWidth,h=innerHeight;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
-  S=Math.min(h/540,w/560);W=w/S;H=h/S;
-  layout();
-}
-function layout(){
-  const r=$('spot').getBoundingClientRect();spot={x:r.left/S,y:r.top/S,w:r.width/S,h:r.height/S};
-  const d=$('done').querySelector('.card').getBoundingClientRect();cardR=$('done').hidden?null:{x:d.left/S,y:d.top/S,w:d.width/S,h:d.height/S};
-}
-function rideGround(){return Math.min(H-86,470+(H-540)*.5)}
+                            <!-- Ok Ucu (Yön) -->
+                            <polygon id="svg-prop-head" points="266,58 244,55 251,74" fill="#2563eb" class="transition-all duration-300" />
 
-/* ---------- home ---------- */
-function homeHorse(){
-  const s=clamp(Math.min(spot.w/270,spot.h/235),.5,1.45);
-  return{x:spot.x+spot.w/2-20*s,y:spot.y+spot.h-6,s};
-}
-function drawHome(dt){
-  const L=LV[0],hh=homeHorse();
-  gy=Math.min(H-40,hh.y+(H>W?20:24));
-  scenery(L,0,0);
-  // name sign on post
-  const nm=NAMES[st.name][0];c.font='900 26px Grandstander,"Comic Sans MS",sans-serif';const tw=c.measureText(nm).width+36;
-  const sx=Math.max(hh.x+120*hh.s,Math.min(spot.x+spot.w-tw/2-6,hh.x+165*hh.s)),sy=gy-60;
-  c.lineCap='round';c.strokeStyle=INK;c.lineWidth=14;c.beginPath();c.moveTo(sx,gy);c.lineTo(sx,sy-30);c.stroke();c.strokeStyle='#9a5f33';c.lineWidth=8;c.stroke();
-  rr(sx-tw/2,sy-56,tw,42,10);inkfill('#e7b77c',3.5);c.fillStyle=INK;c.textAlign='center';c.fillText(nm,sx,sy-26);
-  horse(hh.x,gy,hh.s,{t:T,blink:A.blink,rear:A.rear,headA:A.nod,lift:A.hop});
-  deco(L,0);
-  drawP();
-}
+                            <!-- Başlangıç Noktası (Uygulama Noktası) -->
+                            <circle id="svg-prop-origin" cx="90" cy="124" r="6" fill="#ea580c" stroke="#ffffff" stroke-width="2" class="transition-all duration-300" />
+                            <text x="65" y="148" fill="#ea580c" font-size="11" font-weight="700">Başlangıç (O)</text>
 
-/* ---------- ride ---------- */
-function startRide(lv){
-  st.lv=lv;save();
-  const big=st.mode===1;
-  R={lv,d:0,spd:0,hy:0,vy:0,jumps:0,stumble:0,items:[],obs:[],bf:[],score:0,total:0,next:700,LEN:big?11500:8500,end:false,endT:0,t:0,bfT:2.5,g:0,lastFoot:0,taps:0,combo:0,comboT:0};
-  P=[];scene='ride';paused=false;
-  show('hud');$('cn').textContent='0';$('hint').classList.remove('gone');
-  $('hintT').textContent=big?'Zıplamak için dokun! İki kez dokun, daha yükseğe!':'Zıplamak için dokun!';
-  if(!st.talked){say('Zıplamak için ekrana dokun. Havuçları topla, kelebeklere dokun!');st.talked=true;save()}
-  setTimeout(()=>$('hint').classList.add('gone'),5000);
-}
-function jump(){
-  if(!R||R.end||paused)return;
-  if(R.hy>=0){R.vy=-760;R.jumps=1;sfx.jump();puff(hx(),gy,'dust',5)}
-  else if(R.jumps<2){R.vy=-640;R.jumps=2;sfx.jump();puff(hx()-20,gy+R.hy-40,'spark',6)}
-  R.taps++;if(R.taps>2)$('hint').classList.add('gone');
-}
-const hx=()=>clamp(W*.26,150,330);
-const HS=()=>clamp(H>W?.95:.9,.8,1);
-function item(k,x,y){R.items.push({k,x,y,got:false,ph:Math.random()*6});R.total+=k==='shoe'?5:1}
-function spawn(){
-  const L=LV[R.lv],x=R.next,r=Math.random();
-  if(r<.5){
-    const k=L.obs[Math.floor(Math.random()*L.obs.length)],dims={bale:[72,48],log:[86,34],rock:[62,40],mush:[56,54],castle:[72,56],puddle:[96,10]}[k];
-    const o={k,x:x+120,w:dims[0],h:dims[1],hit:false,fx:0,fy:0,fr:0,vx:0,vy:0};R.obs.push(o);
-    if(k==='puddle')for(let i=0;i<3;i++)item('carrot',o.x+o.w/2+(i-1)*44,-55);
-    else for(let i=0;i<5;i++)item('carrot',o.x+o.w/2+(i-2)*46,-(116+(2-Math.abs(i-2))*28));
-  }else if(r<.72){for(let i=0;i<4;i++)item('carrot',x+i*52,-52)}
-  else if(r<.9){for(let i=0;i<5;i++)item('carrot',x+i*48,-(56+Math.sin(i/4*Math.PI)*96))}
-  else{item('shoe',x+110,-218);item('carrot',x+40,-52);item('carrot',x+180,-52)}
-  R.next+=(st.mode?470:580)+Math.random()*220;
-}
-function updRide(dt){
-  const big=st.mode===1,X=hx(),hs=HS();
-  R.t+=dt;
-  let target=big?Math.min(480,360+R.d*.008):300;
-  if(R.end){target=0;R.endT+=dt;if(R.endT>1.6&&scene==='ride')toFeed()}
-  if(R.stumble>0){R.stumble-=dt;target*=.45}
-  R.spd+=(target-R.spd)*Math.min(1,dt*(R.end?1.6:2.5));
-  R.d+=R.spd*dt;
-  R.g+=dt*R.spd/34;
-  // physics
-  if(R.hy<0||R.vy<0){R.vy+=1900*dt;R.hy+=R.vy*dt;if(R.hy>=0){R.hy=0;R.vy=0;R.jumps=0;puff(X-10,gy,'dust',4);puff(X+50,gy,'dust',3)}}
-  // footfalls
-  if(R.hy>=0&&R.spd>40){const f=Math.floor(R.g/Math.PI);if(f!==R.lastFoot){R.lastFoot=f;sfx.clop(f%2);if(f%2)puff(X-30*hs,gy-2,'dust',1)}}
-  while(R.next<R.d+W+300&&R.next<R.LEN-700)spawn();
-  // auto jump for little riders
-  if(!big&&R.hy>=0&&!R.end){for(const o of R.obs){if(o.hit||o.k==='puddle')continue;const gap=(o.x-R.d+X)-(X+70*hs);if(gap<R.spd*.12+8&&gap>-20){jump();R.taps--;break}}}
-  // collisions
-  const bx0=X-30*hs,bx1=X+70*hs,by0=R.hy-110*hs,by1=R.hy-4;
-  for(const o of R.obs){
-    const sx=o.x-R.d+X;
-    if(o.hit){o.fx+=o.vx*dt;o.fy+=o.vy*dt;o.vy+=1400*dt;o.fr+=dt*5;continue}
-    if(sx+o.w-8>bx0&&sx+8<bx1&&-o.h+6<by1&&0>by0){
-      if(o.k==='puddle'){if(!o.splashed&&R.hy>-12){o.splashed=true;sfx.splash();puff(sx+o.w/2,gy-6,'drop',14);puff(X+20,gy-140,'txt',1,'#7fd3f5','Şap!')}}
-      else{o.hit=true;o.vx=260;o.vy=-520;R.stumble=.9;R.combo=0;sfx.bump();puff(sx+o.w/2,gy-o.h/2,'spark',8,'#fff');puff(X+20,gy+R.hy-170,'txt',1,'#ffc531','Hoppala!')}
-    }
-  }
-  const ix0=X-50*hs,ix1=X+105*hs,iy0=R.hy-185*hs,iy1=R.hy+5;
-  for(const it of R.items){
-    if(it.got)continue;const sx=it.x-R.d+X;
-    if(sx+16>ix0&&sx-16<ix1&&it.y+20>iy0&&it.y-20<iy1){
-      it.got=true;const v=it.k==='shoe'?5:1;R.score+=v;R.combo++;R.comboT=1.2;
-      if(v>1){sfx.shoe();puff(sx,gy+it.y,'spark',14);puff(sx,gy+it.y-20,'txt',1,'#ffc531','+5')}
-      else{sfx.carrot(R.combo);puff(sx,gy+it.y,'spark',5,'#ffb347')}
-      bump();
-    }
-  }
-  if(R.comboT>0){R.comboT-=dt;if(R.comboT<=0)R.combo=0}
-  // butterflies
-  R.bfT-=dt;
-  if(R.bfT<0&&!R.end){R.bfT=3.5+Math.random()*3;R.bf.push({x:W+40,base:gy-clamp(230+Math.random()*140,180,gy-90),y:0,ph:Math.random()*6,col:CONF[Math.floor(Math.random()*6)]})}
-  for(const b of R.bf){b.x-=(R.spd*.3+30)*dt;b.ph+=dt*2;b.y=b.base+Math.sin(b.ph)*28}
-  R.bf=R.bf.filter(b=>b.x>-60&&!b.got);
-  R.obs=R.obs.filter(o=>o.x-R.d+X>-200&&o.fy<800);R.items=R.items.filter(i=>!i.got&&i.x-R.d+X>-100);
-  updP(dt,R.spd*.55);
-  // finish
-  if(!R.end&&R.d>R.LEN+160){R.end=true;sfx.win();confetti(90);puff(X+40,gy-200,'txt',1,'#fff','Bitti!')}
-  const pr=clamp(R.d/(R.LEN+160),0,1);$('pf').style.width=pr*100+'%';$('kn').style.left=pr*100+'%';
-}
-function bump(){$('cn').textContent=R.score;const p=$('cnt');p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')}
-function drawRide(){
-  const L=LV[R.lv],X=hx(),hs=HS();gy=rideGround();
-  scenery(L,R.d,R.lv);
-  // finish arch
-  const ax=R.LEN+120-R.d+X;
-  if(ax>-200&&ax<W+200){
-    c.lineCap='round';for(const px of[ax-90,ax+90]){c.strokeStyle=INK;c.lineWidth=18;c.beginPath();c.moveTo(px,gy);c.lineTo(px,gy-250);c.stroke();c.strokeStyle='#fff';c.lineWidth=11;c.stroke()}
-    rr(ax-120,gy-290,240,58,14);inkfill('#ff5b3a',4);
-    c.font='900 34px Grandstander,"Comic Sans MS",sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText('BİTİŞ',ax,gy-249);
-    for(let i=0;i<7;i++){c.beginPath();c.moveTo(ax-110+i*36,gy-232);c.lineTo(ax-92+i*36,gy-206);c.lineTo(ax-74+i*36,gy-232);c.closePath();inkfill(CONF[i%6],2.5)}
-  }
-  for(const o of R.obs)obstacle(o,o.x-R.d+X-o.w/2+o.w/2-o.w/2,gy);
-  for(const it of R.items){const sx=it.x-R.d+X,yy=gy+it.y+Math.sin(R.t*4+it.ph)*4;if(it.k==='shoe')shoe(sx,yy,1.1,R.t);else carrot(sx,yy,1,Math.sin(R.t*3+it.ph)*.2)}
-  const flash=R.stumble>0&&Math.floor(R.stumble*12)%2===0;
-  if(!flash||R.stumble<.3)horse(X,gy+R.hy,hs,{t:R.t,g:R.g,run:R.spd>40,air:R.hy<-6,blink:A.blink,headA:R.stumble>0?.25:(R.hy<-6?-.12:Math.sin(R.g*2)*.05)});
-  else{c.globalAlpha=.45;horse(X,gy+R.hy,hs,{t:R.t,g:R.g,run:true,headA:.25});c.globalAlpha=1}
-  deco(L,R.d);
-  for(const b of R.bf)butterfly(b,R.t);
-  drawP();
-}
+                            <!-- Vektör Adı -->
+                            <text x="165" y="80" fill="#1e40af" font-size="16" font-weight="800">A</text>
+                            <path d="M 164 64 L 176 64 L 173 61 M 176 64 L 173 67" stroke="#1e40af" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 
-/* ---------- feeding ---------- */
-function toFeed(){
-  scene='feed';
-  const n=clamp(Math.ceil(R.score/4),3,6),ratio=R.total?R.score/R.total:0,stars=ratio>=.75?3:ratio>=.45?2:1;
-  st.best[R.lv]=Math.max(st.best[R.lv]||0,stars);save();
-  F={n,fed:0,carrots:[],t:0,happy:0,stars};
-  const last=R.lv===2,nm=NAMES[st.name];
-  $('dt').textContent=last?'Şampiyon!':stars===3?'Süpersin!':stars===2?'Harika!':'Aferin!';
-  $('rosette').hidden=!last;
-  $('stars').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i<stars?'got':''}"><use href="#starP" fill="currentColor"/></svg>`).join('');
-  $('dm').textContent=`${R.score} havuç topladın! Havuçlara dokun, ${nm[1]} besle.`;
-  $('hearts').innerHTML=Array.from({length:n},()=>`<svg viewBox="0 0 24 24"><use href="#heartP" fill="currentColor"/></svg>`).join('');
-  $('dnT').textContent=last?'Baştan':'Sonraki yol';
-  show('done');layout();placeCarrots();
-  say(`${$('dt').textContent} ${R.score} havuç topladın! Havuçlara dokun, ${nm[1]} besle.`);
-}
-function feedHorse(){
-  const land=W>H*1.05,cr=cardR||{x:0,y:0,w:0,h:0};
-  gy=H>W?Math.min(H-110,H*.78):H-96;
-  let x0=land?cr.x+cr.w+20:16,y0=land?40:cr.y+cr.h+16;
-  const aw=W-x0-16,ah=gy-y0;
-  const s=clamp(Math.min(aw/300,ah/215),.5,1.6);
-  return{x:x0+aw*.42-20*s,y:gy,s,x0,aw};
-}
-function placeCarrots(){
-  const fh=feedHorse(),n=F.n,sp=Math.min(74,(fh.aw-20)/n);
-  F.carrots=Array.from({length:n},(_,i)=>({x:fh.x0+fh.aw/2+(i-(n-1)/2)*sp,y:gy+44,fly:-1,done:false,sx:0,sy:0}));
-}
-function mouth(fh){return{x:fh.x+108*fh.s,y:fh.y-128*fh.s}}
-function updFeed(dt){
-  F.t+=dt;const fh=feedHorse(),m=mouth(fh);
-  for(const k of F.carrots){
-    if(k.fly>=0&&!k.done){k.fly+=dt*1.8;if(k.fly>=1){k.done=true;F.fed++;A.chew=.9;sfx.munch();puff(m.x,m.y,'crumb',8);puff(m.x-20,m.y-40,'heart',3);
-      const hs=$('hearts').children;if(hs[F.fed-1])hs[F.fed-1].classList.add('on');
-      if(F.fed===F.n){setTimeout(()=>{A.rear=.001;sfx.neigh();confetti(80);puff(m.x-40,m.y-30,'heart',10);$('dm').textContent=`${NAMES[st.name][0]} çok mutlu! Teşekkürler!`;say(`${NAMES[st.name][0]} çok mutlu!`)},500)}}}
-  }
-  updP(dt,0);
-}
-function drawFeed(){
-  const fh=feedHorse(),m=mouth(fh);
-  scenery(LV[R.lv],R.d,R.lv);
-  horse(fh.x,fh.y,fh.s,{t:F.t,blink:A.blink,rear:A.rear,headA:A.chew>0?.18+Math.sin(A.chew*20)*.05:A.nod,chew:A.chew>0?A.chew:0,lift:A.hop});
-  for(const k of F.carrots){
-    if(k.done)continue;
-    if(k.fly<0){const bob=Math.sin(F.t*4+k.x)*3;c.fillStyle='rgba(43,29,51,.2)';ell(k.x,k.y+26,14,4);c.fill();carrot(k.x,k.y+bob,1.25,-.3)}
-    else{const u=k.fly,ex=m.x,ey=m.y,cx2=(k.x+ex)/2,cy2=Math.min(k.y,ey)-120,x=(1-u)*(1-u)*k.x+2*(1-u)*u*cx2+u*u*ex,y=(1-u)*(1-u)*k.y+2*(1-u)*u*cy2+u*u*ey;carrot(x,y,1.25*(1-u*.4),u*4)}
-  }
-  drawP();
-}
+                            <!-- Büyüklük Etiketi -->
+                            <text id="svg-prop-mag-text" x="175" y="128" fill="#15803d" font-size="11" font-weight="700">Büyüklük: |A|</text>
+                        </svg>
+                    </div>
 
-/* ---------- loop ---------- */
-function frame(now){
-  const dt=Math.min(.05,(now-(last||now))/1000);last=now;
-  if(!paused){
-    T+=dt;
-    A.blinkT-=dt;if(A.blinkT<0){A.blink=.14;A.blinkT=2+Math.random()*3}if(A.blink>0)A.blink-=dt;
-    if(A.rear>0){A.rearT=(A.rearT||0)+dt;A.rear=Math.sin(Math.min(1,A.rearT/1)*Math.PI)*.32;if(A.rearT>=1){A.rear=0;A.rearT=0}}
-    if(A.hop>0)A.hop=Math.max(0,A.hop-dt*60);
-    if(A.chew>0)A.chew=Math.max(0,A.chew-dt);
-    if(A.nodT>0){A.nodT-=dt;A.nod=Math.sin(A.nodT*14)*.12}else A.nod=0;
-    if(scene==='ride')updRide(dt);
-    else if(scene==='feed')updFeed(dt);
-    else updP(dt,0);
-  }
-  c.setTransform(S*dpr,0,0,S*dpr,0,0);
-  if(scene==='ride')drawRide();else if(scene==='feed')drawFeed();else drawHome();
-  music();
-  requestAnimationFrame(frame);
-}
+                    <!-- 4 Özellik Kartı -->
+                    <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button onclick="highlightProp('origin')" id="prop-card-origin" class="prop-card text-left p-4 rounded-xl border border-slate-200 hover:border-orange-400 hover:bg-orange-50/40 transition-all">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+                                <h4 class="font-bold text-slate-800 text-sm">1. Başlangıç Noktası</h4>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">Vektörün uygulanmaya başladığı noktadır (O noktası).</p>
+                        </button>
+                        <button onclick="highlightProp('line')" id="prop-card-line" class="prop-card text-left p-4 rounded-xl border border-slate-200 hover:border-slate-500 hover:bg-slate-50 transition-all">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-3 h-3 rounded-full bg-slate-500"></span>
+                                <h4 class="font-bold text-slate-800 text-sm">2. Doğrultu</h4>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">Vektörün üzerinde bulunduğu sonsuz doğru çizgisidir (ör. Doğu-Batı, Yatay).</p>
+                        </button>
+                        <button onclick="highlightProp('head')" id="prop-card-head" class="prop-card text-left p-4 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 transition-all">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-3 h-3 rounded-full bg-blue-600"></span>
+                                <h4 class="font-bold text-slate-800 text-sm">3. Yön</h4>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">Doğrultu üzerindeki ok ucunun gösterdiği taraftır (ör. +x yönü, Doğu).</p>
+                        </button>
+                        <button onclick="highlightProp('mag')" id="prop-card-mag" class="prop-card text-left p-4 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-all">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
+                                <h4 class="font-bold text-slate-800 text-sm">4. Büyüklük (Şiddet)</h4>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">Vektörün uzunluğuyla orantılı sayısal değeridir. |<span class="vec">A</span>| veya A ile gösterilir.</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
 
-/* ---------- input ---------- */
-function petHorse(){
-  if(A.rear>0)return;A.rear=.001;A.rearT=0;sfx.neigh();
-  const hh=scene==='home'?homeHorse():feedHorse();puff(hh.x+60*hh.s,hh.y-190*hh.s,'heart',6);
-}
-cv.addEventListener('pointerdown',e=>{
-  au();const x=e.clientX/S,y=e.clientY/S;
-  if(scene==='ride'){
-    for(const b of R.bf){if(!b.got&&Math.hypot(b.x-x,b.y-y)<56){b.got=true;R.score+=2;R.total+=0;sfx.bfly();puff(b.x,b.y,'spark',14,b.col);puff(b.x,b.y-24,'txt',1,b.col,'+2');bump();return}}
-    jump();
-  }else if(scene==='feed'){
-    for(const k of F.carrots){if(k.fly<0&&Math.hypot(k.x-x,k.y-y)<46){k.fly=0;sfx.pick();return}}
-    const fh=feedHorse();if(x>fh.x-80*fh.s&&x<fh.x+130*fh.s&&y>fh.y-210*fh.s&&y<fh.y)petHorse();
-  }else{
-    const hh=homeHorse();if(x>hh.x-90*hh.s&&x<hh.x+130*hh.s&&y>gy-210*hh.s&&y<gy)petHorse();
-  }
-});
-addEventListener('keydown',e=>{
-  if(e.repeat)return;
-  if(scene==='ride'&&(e.code==='Space'||e.code==='ArrowUp')){e.preventDefault();au();jump();$('jb').classList.add('on')}
-  if(scene==='ride'&&e.code==='Escape')setPause(!paused);
-});
-addEventListener('keyup',()=>$('jb').classList.remove('on'));
-$('jb').addEventListener('pointerdown',e=>{e.preventDefault();au();jump();$('jb').classList.add('on')});
-$('jb').addEventListener('pointerup',()=>$('jb').classList.remove('on'));
-$('jb').addEventListener('pointerleave',()=>$('jb').classList.remove('on'));
+            <!-- Kart 2: Eşit ve Zıt Vektörler -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Eşit Vektörler -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-700 font-bold text-xs">EŞİT VEKTÖRLER</span>
+                            <span class="text-sm font-bold text-slate-700"><span class="vec">A</span> = <span class="vec">B</span></span>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                            Doğrultuları, yönleri ve büyüklükleri aynı olan vektörlere <strong>eşit vektörler</strong> denir. Başlangıç noktalarının aynı olması gerekmez.
+                        </p>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 flex justify-center">
+                        <svg viewBox="0 0 260 100" class="w-full max-w-xs h-auto">
+                            <rect width="260" height="100" fill="url(#smallGrid)" rx="6"/>
+                            <!-- A vektörü -->
+                            <line x1="30" y1="30" x2="150" y2="30" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+                            <polygon points="160,30 146,23 146,37" fill="#2563eb"/>
+                            <text x="85" y="22" fill="#1d4ed8" font-size="13" font-weight="700">A = 3 br</text>
+                            <!-- B vektörü -->
+                            <line x1="80" y1="70" x2="200" y2="70" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+                            <polygon points="210,70 196,63 196,77" fill="#0284c7"/>
+                            <text x="135" y="62" fill="#0369a1" font-size="13" font-weight="700">B = 3 br</text>
+                        </svg>
+                    </div>
+                </div>
 
-function show(id){for(const s of['home','hud','pause','done'])$(s).hidden=s!==id&&!(id==='pause'&&s==='hud')}
-function setPause(p){paused=p;if(p){show('pause')}else{show('hud');last=0}}
-$('pz').onclick=()=>{au();setPause(true)};
-$('pc').onclick=()=>setPause(false);
-$('ph').onclick=goHome;$('dh').onclick=goHome;
-$('dn').onclick=()=>{au();startRide(R.lv===2?0:R.lv+1)};
-function goHome(){paused=false;scene='home';P=[];show('home');renderHome();requestAnimationFrame(layout)}
-$('play').onclick=()=>{au();startRide(st.lv)};
-$('talk').onclick=()=>{au();say('Önce atının rengini, yelesini ve adını seç. Sonra Haydi düğmesine bas. Yolda zıplamak için ekrana dokun. Havuçları topla ve uçan kelebeklere dokun!')};
-const SND_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-const SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
-function sndIcons(){document.querySelectorAll('.snd').forEach(b=>{b.innerHTML=st.snd?SND_ON:SND_OFF;b.setAttribute('aria-pressed',st.snd)})}
-document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{st.snd=!st.snd;save();sndIcons();if(st.snd){au();sfx.pick()}else{try{speechSynthesis.cancel()}catch(e){}}});
+                <!-- Zıt Vektörler -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-orange-100 text-orange-700 font-bold text-xs">ZIT VEKTÖRLER</span>
+                            <span class="text-sm font-bold text-slate-700"><span class="vec">A</span> = -<span class="vec">B</span></span>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                            Doğrultuları ve büyüklükleri aynı, ancak <strong>yönleri zıt</strong> olan vektörlere <strong>zıt vektörler</strong> denir. Bir vektör -1 ile çarpıldığında zıt vektörü elde edilir.
+                        </p>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 flex justify-center">
+                        <svg viewBox="0 0 260 100" class="w-full max-w-xs h-auto">
+                            <rect width="260" height="100" fill="url(#smallGrid)" rx="6"/>
+                            <!-- A vektörü (sağa) -->
+                            <line x1="60" y1="30" x2="180" y2="30" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+                            <polygon points="190,30 176,23 176,37" fill="#2563eb"/>
+                            <text x="115" y="22" fill="#1d4ed8" font-size="13" font-weight="700">A (+3 br)</text>
+                            <!-- -A vektörü (sola) -->
+                            <line x1="190" y1="70" x2="70" y2="70" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>
+                            <polygon points="60,70 74,63 74,77" fill="#ea580c"/>
+                            <text x="110" y="62" fill="#c2410c" font-size="13" font-weight="700">B = -A (-3 br)</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
 
-function sw(el,arr,key,lab){
-  $(el).innerHTML=arr.map((col,i)=>`<button class="sw" style="background:${col}" data-i="${i}" aria-label="${lab[i]}" aria-pressed="${st[key]===i}"></button>`).join('');
-  $(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;st[key]=+b.dataset.i;save();renderHome();sfx.pick();A.hop=14;const hh=homeHorse();puff(hh.x+20*hh.s,gy-120*hh.s,'spark',10,arr[st[key]])};
-}
-function renderHome(){
-  sw('sCoat',COATS.map(x=>x[0]),'coat',COATS.map(x=>x[2]));
-  sw('sMane',MANES,'mane',['Kahverengi','Krem','Pembe','Mor']);
-  sw('sBlank',BLANKS,'blank',['Kırmızı','Mavi','Sarı','Yeşil']);
-  $('sName').innerHTML=NAMES.map((n,i)=>`<button class="chip" data-i="${i}" aria-pressed="${st.name===i}">${n[0]}</button>`).join('');
-  $('sName').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.name=+b.dataset.i;save();renderHome();sfx.pick();A.nodT=.45;say(NAMES[st.name][0])};
-  const star=on=>`<svg viewBox="0 0 24 24"><use href="#starP" fill="${on?'#ffc531':'#e6dccb'}" stroke="#2b1d33" stroke-width="2"/></svg>`;
-  $('routes').innerHTML=LV.map((l,i)=>`<button class="route" data-i="${i}" aria-pressed="${st.lv===i}"><span class="dot" style="background:linear-gradient(${l.sky[0]} 0 45%,${i===2?l.far:l.mid} 45% 70%,${l.grass} 70%)"></span>${l.name}<span class="ss">${[0,1,2].map(j=>star(j<(st.best[i]||0))).join('')}</span></button>`).join('');
-  $('routes').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.lv=+b.dataset.i;save();renderHome();sfx.pick()};
-  document.querySelectorAll('#mode button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.m===st.mode);b.onclick=()=>{st.mode=+b.dataset.m;save();renderHome();sfx.pick()}});
-  sndIcons();
-}
+            <!-- Kart 3: Skaler mi, Vektörel mi? İnteraktif Alıştırma -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">2. Skaler mi, Vektörel mi? (Etkileşimli Alıştırma)</h3>
+                        <p class="text-sm text-slate-500">Yalnızca sayı ve birimle ifade edilenler <strong>Skaler</strong>, ayrıca yön gerektirenler <strong>Vektörel</strong> büyüklüktür.</p>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-sm font-bold text-slate-700">
+                            Doğru: <span id="svScore" class="text-emerald-600">0</span> / 10
+                        </div>
+                        <button onclick="initScalarVectorGame()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition-colors">
+                            Sıfırla
+                        </button>
+                    </div>
+                </div>
 
-function start(data){
-  try{Object.assign(st,JSON.parse(localStorage.getItem('dortnala1')||'{}'))}catch(e){}
-  if(data&&typeof data==='object')Object.assign(st,data);
-  if(!Array.isArray(st.best))st.best=[0,0,0];
-  renderHome();resize();
-  addEventListener('resize',()=>{resize();if(scene==='feed')placeCarrots()});
-  window.claude?.hot?.snapshot?.(()=>({coat:st.coat,mane:st.mane,blank:st.blank,name:st.name,mode:st.mode,lv:st.lv,best:st.best,snd:st.snd}));
-  document.fonts&&document.fonts.ready.then(layout);
-  setTimeout(layout,400);
-  requestAnimationFrame(frame);
-}
-const hot=window.claude&&window.claude.hot;
-hot&&hot.ready?hot.ready(start):start(hot&&hot.data?hot.data:{});
-}
-</script>
+                <div id="svGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <!-- JS ile 10 büyüklük kartı oluşturulur -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. SEKME: KENDİNİ DENE (MİNİ TEST)                        -->
+        <!-- ========================================================= -->
+        <section id="tab-quiz" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">Kendini Dene: Vektörler Mini Testi</h2>
+                    <p class="text-sm text-slate-500">9. sınıf müfredatına uygun 8 soru. Seçtiğiniz her cevapta anında açıklama alırsınız.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <div class="text-xs text-slate-500 font-medium">İlerleme</div>
+                        <div class="text-sm font-bold text-slate-800"><span id="quizAnsweredCount">0</span> / 8 Soru</div>
+                    </div>
+                    <button onclick="initQuiz()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors shadow-sm">
+                        Tekrar Çöz
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sorular Listesi -->
+            <div id="quizContainer" class="space-y-5">
+                <!-- JS ile 8 soru oluşturulur -->
+            </div>
+
+            <!-- Test Sonuç Kartı -->
+            <div id="quizResultCard" class="hidden bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-6 shadow-lg text-center space-y-4">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 text-2xl font-extrabold" id="quizPercentBadge">
+                    %0
+                </div>
+                <h3 class="text-2xl font-bold" id="quizResultTitle">Test Tamamlandı!</h3>
+                <p class="text-slate-300 text-sm sm:text-base" id="quizResultMessage"></p>
+                <button onclick="initQuiz()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-colors shadow-md">
+                    Testi Tekrar Çöz
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Alt Bilgi (Footer) -->
+    <footer class="mt-auto py-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+        9. Sınıf Fizik — Vektörler İnteraktif Eğitim Uygulaması
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT UYGULAMA MANTIĞI                               -->
+    <!-- ========================================================= -->
+    <script>
+        /* =========================================================
+           1. SEKME YÖNETİMİ
+           ========================================================= */
+        function switchTab(tabName) {
+            const tabs = ['lab', 'summary', 'quiz'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/50');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/50');
+                }
+            });
+            if (tabName === 'lab') {
+                resizeCanvas();
+            }
+        }
+
+        /* =========================================================
+           2. VEKTÖR LABORATUVARI (HTML5 CANVAS)
+           ========================================================= */
+        const canvas = document.getElementById('vectorCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasContainer = document.getElementById('canvasContainer');
+
+        // Uygulama Durumu (State)
+        const labState = {
+            mode: 'properties', // 'properties' | 'tiptotail' | 'parallelogram' | 'linear'
+            snapToGrid: true,
+            showComponents: false,
+            showResultant: true,
+            gridSize: 36, // 1 birim karenin piksel boyutu (resize'da uyarlanır)
+            originX: 0,
+            originY: 0,
+            // Vektörler (birim koordinat cinsinden)
+            vecA: { x: 4, y: 3 },
+            vecB: { x: -2, y: 3 },
+            vecC: { x: 3, y: -2 },
+            useVecC: false,
+            scalarK: 1.5,
+            // Doğrusal (1D) mod kuvvetleri (Newton)
+            forces: { f1: 6, f2: -4, f3: 2 },
+            // Sürükleme durumu
+            dragging: null, // 'A' | 'B' | 'C' | null
+            // Uç uca ekleme animasyon durumu
+            animProgress: 1, // 0 -> 1 (1 = birleşmiş/son durum)
+            isAnimating: false
+        };
+
+        // Renk Sabitleri
+        const COLORS = {
+            A: '#2563eb',       // Mavi
+            B: '#ea580c',       // Turuncu/Kırmızı
+            C: '#9333ea',       // Mor
+            R: '#16a34a',       // Yeşil
+            kA: '#0d9488',      // Turkuaz (Skaler çarpım)
+            helper: '#94a3b8',  // Kesikli gri
+            grid: '#e2e8f0',
+            axis: '#475569'
+        };
+
+        // Canvas Boyutlandırma (Retina / High-DPI destekli)
+        function resizeCanvas() {
+            const rect = canvasContainer.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Mobil ve masaüstü için uygun birim kare boyutu
+            labState.gridSize = rect.width < 500 ? 28 : 38;
+            labState.originX = Math.round(rect.width / 2);
+            labState.originY = Math.round(rect.height / 2);
+
+            drawLab();
+        }
+
+        // Koordinat Dönüşümleri (Birim <-> Piksel)
+        function unitToPx(ux, uy) {
+            return {
+                x: labState.originX + ux * labState.gridSize,
+                y: labState.originY - uy * labState.gridSize
+            };
+        }
+
+        function pxToUnit(px, py) {
+            let ux = (px - labState.originX) / labState.gridSize;
+            let uy = (labState.originY - py) / labState.gridSize;
+            if (labState.snapToGrid) {
+                ux = Math.round(ux);
+                uy = Math.round(uy);
+            } else {
+                ux = Math.round(ux * 10) / 10;
+                uy = Math.round(uy * 10) / 10;
+            }
+            return { x: ux, y: uy };
+        }
+
+        // Büyüklük Formatlayıcı (Tam sayı veya köklü/ondalık)
+        function formatMagnitude(x, y) {
+            const sq = x * x + y * y;
+            const mag = Math.sqrt(sq);
+            if (Number.isInteger(mag)) {
+                return `${mag} br`;
+            }
+            if (Number.isInteger(x) && Number.isInteger(y)) {
+                return `√${sq} ≈ ${mag.toFixed(2)} br`;
+            }
+            return `${mag.toFixed(2)} br`;
+        }
+
+        // Açı ve Yön Hesaplayıcı
+        function getDirectionInfo(x, y) {
+            if (x === 0 && y === 0) {
+                return { angle: 0, alignment: 'Sıfır Vektörü', direction: 'Yönsüz' };
+            }
+            let deg = Math.atan2(y, x) * (180 / Math.PI);
+            if (deg < 0) deg += 360;
+            const roundedDeg = Math.round(deg);
+
+            let alignment = `Eğik (${roundedDeg % 180}°)`;
+            let direction = `${roundedDeg}°`;
+
+            if (y === 0) {
+                alignment = 'Yatay (x ekseni)';
+                direction = x > 0 ? '+x (Doğu / Sağa)' : '-x (Batı / Sola)';
+            } else if (x === 0) {
+                alignment = 'Düşey (y ekseni)';
+                direction = y > 0 ? '+y (Kuzey / Yukarı)' : '-y (Güney / Aşağı)';
+            } else if (x > 0 && y > 0) {
+                direction = `Kuzeydoğu (${roundedDeg}°)`;
+            } else if (x < 0 && y > 0) {
+                direction = `Kuzeybatı (${roundedDeg}°)`;
+            } else if (x < 0 && y < 0) {
+                direction = `Güneybatı (${roundedDeg}°)`;
+            } else if (x > 0 && y < 0) {
+                direction = `Güneydoğu (${roundedDeg}°)`;
+            }
+            return { angle: roundedDeg, alignment, direction };
+        }
+
+        // Mod Değiştirme
+        function setLabMode(mode) {
+            labState.mode = mode;
+            labState.isAnimating = false;
+            labState.animProgress = 1;
+
+            // Buton aktiflik stilleri
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                if (btn.dataset.mode === mode) {
+                    btn.classList.add('bg-blue-50', 'border-blue-500', 'text-blue-700', 'shadow-sm');
+                    btn.classList.remove('bg-white', 'border-slate-200', 'text-slate-600', 'hover:bg-slate-50');
+                } else {
+                    btn.classList.remove('bg-blue-50', 'border-blue-500', 'text-blue-700', 'shadow-sm');
+                    btn.classList.add('bg-white', 'border-slate-200', 'text-slate-600', 'hover:bg-slate-50');
+                }
+            });
+
+            // Üst kontrolleri moda göre göster/gizle
+            const gridControls = document.getElementById('gridControls');
+            const lblResultant = document.getElementById('lblShowResultant');
+            const hint = document.getElementById('canvasHint');
+
+            if (mode === 'linear') {
+                gridControls.classList.add('hidden');
+                hint.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600"></span><span>Sağdaki kaydırıcılarla cisme etki eden yatay kuvvetleri ayarlayın.</span>`;
+            } else {
+                gridControls.classList.remove('hidden');
+                lblResultant.classList.toggle('hidden', mode === 'properties');
+                hint.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-600"></span><span>Vektörlerin ucundaki renkli noktalardan tutup sürükleyebilirsiniz.</span>`;
+            }
+
+            renderModeControls();
+            drawLab();
+        }
+
+        // Mevcut Modu Sıfırla
+        function resetCurrentMode() {
+            labState.vecA = { x: 4, y: 3 };
+            labState.vecB = { x: -2, y: 3 };
+            labState.vecC = { x: 3, y: -2 };
+            labState.scalarK = 1.5;
+            labState.forces = { f1: 6, f2: -4, f3: 2 };
+            labState.animProgress = 1;
+            labState.isAnimating = false;
+            renderModeControls();
+            drawLab();
+        }
+
+        // Sağ Paneldeki Moda Özel Kontrolleri Oluştur
+        function renderModeControls() {
+            const card = document.getElementById('modeControlsCard');
+            const mode = labState.mode;
+
+            if (mode === 'properties') {
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Skaler ile Çarpma (k · <span class="vec">A</span>)</h3>
+                        <span id="scalarValBadge" class="px-2.5 py-0.5 rounded-lg bg-teal-50 text-teal-700 font-bold text-sm border border-teal-200">k = ${labState.scalarK}</span>
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        Pozitif skaler vektörün yönünü değiştirmez; negatif skaler yönünü ters çevirir.
+                    </p>
+                    <div class="space-y-2">
+                        <input type="range" id="scalarSlider" min="-3" max="3" step="0.5" value="${labState.scalarK}" class="w-full cursor-pointer">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>-3</span><span>-2</span><span>-1</span><span>0</span><span>+1</span><span>+2</span><span>+3</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button onclick="setScalar(-1)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors">
+                            Zıt Vektör (-<span class="vec">A</span>)
+                        </button>
+                        <button onclick="setScalar(2)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 transition-colors">
+                            2 · <span class="vec">A</span>
+                        </button>
+                        <button onclick="setScalar(0.5)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors">
+                            0.5 · <span class="vec">A</span>
+                        </button>
+                    </div>
+                `;
+                document.getElementById('scalarSlider').addEventListener('input', (e) => {
+                    labState.scalarK = parseFloat(e.target.value);
+                    document.getElementById('scalarValBadge').textContent = `k = ${labState.scalarK}`;
+                    drawLab();
+                });
+            } else if (mode === 'tiptotail') {
+                card.innerHTML = `
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Uç Uca Ekleme Kontrolleri</h3>
+                    <p class="text-xs text-slate-500">
+                        İlk vektörün ucuna ikinci vektörün başlangıcı eklenir. Bileşke (<span class="vec text-emerald-600">R</span>), ilk başlangıçtan son uca çizilir.
+                    </p>
+                    <div class="flex flex-col gap-2.5">
+                        <button onclick="animateTipToTail()" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Adım Adım Göster (Animasyon)
+                        </button>
+                        <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                            <span class="text-xs font-semibold text-slate-700">3. Vektör (<span class="vec text-purple-600">C</span>) Ekle</span>
+                            <input type="checkbox" id="chkVecC" ${labState.useVecC ? 'checked' : ''} class="rounded text-purple-600 focus:ring-purple-500">
+                        </label>
+                    </div>
+                `;
+                document.getElementById('chkVecC').addEventListener('change', (e) => {
+                    labState.useVecC = e.target.checked;
+                    drawLab();
+                });
+            } else if (mode === 'parallelogram') {
+                card.innerHTML = `
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Paralelkenar Yöntemi</h3>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        <span class="vec text-blue-600">A</span> ve <span class="vec text-orange-600">B</span> vektörlerinin başlangıç noktaları birleştirilir. Uçlarından diğer vektöre paralel kesikli doğrular çizilir. Köşegen, bileşke vektörü (<span class="vec text-emerald-600">R</span>) verir.
+                    </p>
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+                        İpucu: A ve B vektörlerini dik (90°) olacak şekilde sürükleyip <strong>3-4-5 üçgenini</strong> test edebilirsiniz!
+                    </div>
+                `;
+            } else if (mode === 'linear') {
+                card.innerHTML = `
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Yatay Kuvvetler (Newton)</h3>
+                    <p class="text-xs text-slate-500">
+                        Pozitif değerler <strong>sağa (+x)</strong>, negatif değerler <strong>sola (-x)</strong> yönlü kuvveti gösterir.
+                    </p>
+                    <div class="space-y-3 pt-1">
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-blue-600">F₁ Kuvveti</span>
+                                <span id="valF1">${labState.forces.f1 > 0 ? '+' : ''}${labState.forces.f1} N</span>
+                            </div>
+                            <input type="range" id="sliderF1" min="-10" max="10" step="1" value="${labState.forces.f1}" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-orange-600">F₂ Kuvveti</span>
+                                <span id="valF2">${labState.forces.f2 > 0 ? '+' : ''}${labState.forces.f2} N</span>
+                            </div>
+                            <input type="range" id="sliderF2" min="-10" max="10" step="1" value="${labState.forces.f2}" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-purple-600">F₃ Kuvveti</span>
+                                <span id="valF3">${labState.forces.f3 > 0 ? '+' : ''}${labState.forces.f3} N</span>
+                            </div>
+                            <input type="range" id="sliderF3" min="-10" max="10" step="1" value="${labState.forces.f3}" class="w-full">
+                        </div>
+                    </div>
+                `;
+                ['F1', 'F2', 'F3'].forEach((label, idx) => {
+                    const key = 'f' + (idx + 1);
+                    document.getElementById(`slider${label}`).addEventListener('input', (e) => {
+                        const v = parseInt(e.target.value, 10);
+                        labState.forces[key] = v;
+                        document.getElementById(`val${label}`).textContent = `${v > 0 ? '+' : ''}${v} N`;
+                        drawLab();
+                    });
+                });
+            }
+        }
+
+        function setScalar(val) {
+            labState.scalarK = val;
+            const slider = document.getElementById('scalarSlider');
+            if (slider) slider.value = val;
+            const badge = document.getElementById('scalarValBadge');
+            if (badge) badge.textContent = `k = ${val}`;
+            drawLab();
+        }
+
+        // Uç Uca Ekleme Animasyonu
+        function animateTipToTail() {
+            labState.animProgress = 0;
+            labState.isAnimating = true;
+            const startTime = performance.now();
+            const duration = 1100; // ms
+
+            function step(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(1, elapsed / duration);
+                // Ease-in-out kübik fonksiyonu
+                labState.animProgress = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                drawLab();
+                if (t < 1 && labState.isAnimating) {
+                    requestAnimationFrame(step);
+                } else {
+                    labState.isAnimating = false;
+                    labState.animProgress = 1;
+                    drawLab();
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        /* =========================================================
+           CANVAS ÇİZİM FONKSİYONLARI
+           ========================================================= */
+        function drawGrid() {
+            const w = canvasContainer.clientWidth;
+            const h = canvasContainer.clientHeight;
+            const g = labState.gridSize;
+            const ox = labState.originX;
+            const oy = labState.originY;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Izgara Çizgileri
+            ctx.beginPath();
+            ctx.strokeStyle = COLORS.grid;
+            ctx.lineWidth = 1;
+
+            for (let x = ox % g; x < w; x += g) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+            }
+            for (let y = oy % g; y < h; y += g) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+            }
+            ctx.stroke();
+
+            // X ve Y Eksenleri
+            ctx.beginPath();
+            ctx.strokeStyle = COLORS.axis;
+            ctx.lineWidth = 1.8;
+            ctx.moveTo(0, oy);
+            ctx.lineTo(w, oy);
+            ctx.moveTo(ox, 0);
+            ctx.lineTo(ox, h);
+            ctx.stroke();
+
+            // Eksen Etiketleri (+x, -x, +y, -y) ve Sayılar
+            ctx.fillStyle = '#64748b';
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+
+            const maxX = Math.floor(w / (2 * g));
+            for (let i = -maxX; i <= maxX; i++) {
+                if (i === 0) continue;
+                const px = ox + i * g;
+                ctx.fillText(i, px, oy + 5);
+            }
+
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            const maxY = Math.floor(h / (2 * g));
+            for (let j = -maxY; j <= maxY; j++) {
+                if (j === 0) continue;
+                const py = oy - j * g;
+                ctx.fillText(j, ox - 6, py);
+            }
+
+            // Orijin (0,0)
+            ctx.fillText('0', ox - 6, oy + 12);
+            ctx.fillStyle = '#334155';
+            ctx.font = '700 12px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('+x', w - 10, oy - 12);
+            ctx.textAlign = 'left';
+            ctx.fillText('+y', ox + 8, 14);
+        }
+
+        // Ok Çizimi (Vektör)
+        function drawArrow(x1, y1, x2, y2, color, label = '', options = {}) {
+            const { dashed = false, lineWidth = 3.5, draggable = false, alpha = 1 } = options;
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            if (dashed) ctx.setLineDash([6, 5]);
+
+            if (len < 2) {
+                // Sıfır vektörü ise nokta çiz
+                ctx.beginPath();
+                ctx.arc(x1, y1, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+                return;
+            }
+
+            const angle = Math.atan2(dy, dx);
+            const headLen = Math.min(14, len * 0.35);
+
+            // Gövde
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2 - Math.cos(angle) * (headLen * 0.7), y2 - Math.sin(angle) * (headLen * 0.7));
+            ctx.stroke();
+
+            // Ok Ucu
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            // Sürüklenebilir tutamaç halkası
+            if (draggable) {
+                ctx.beginPath();
+                ctx.arc(x2, y2, 9, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.65)';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = color;
+                ctx.stroke();
+            }
+
+            // Etiket
+            if (label) {
+                const mx = (x1 + x2) / 2;
+                const my = (y1 + y2) / 2;
+                const offset = 16;
+                const nx = -Math.sin(angle) * offset;
+                const ny = Math.cos(angle) * offset;
+
+                ctx.font = '700 13px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                // Okunabilirlik için beyaz halo
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+                ctx.strokeText(label, mx + nx, my + ny);
+                ctx.fillStyle = color;
+                ctx.fillText(label, mx + nx, my + ny);
+            }
+
+            ctx.restore();
+        }
+
+        // Bileşen İzdüşümleri (Ax, Ay)
+        function drawComponents(ux, uy, color) {
+            const p0 = unitToPx(0, 0);
+            const px = unitToPx(ux, 0);
+            const py = unitToPx(0, uy);
+            const pEnd = unitToPx(ux, uy);
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.globalAlpha = 0.45;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+
+            ctx.beginPath();
+            ctx.moveTo(pEnd.x, pEnd.y);
+            ctx.lineTo(px.x, px.y);
+            ctx.moveTo(pEnd.x, pEnd.y);
+            ctx.lineTo(py.x, py.y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Doğrusal (1D) Mod Çizimi
+        function drawLinearMode() {
+            const w = canvasContainer.clientWidth;
+            const h = canvasContainer.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            // Hafif yatay referans çizgisi
+            const cy = h * 0.52;
+            const cx = w * 0.5;
+            const scale = Math.min(22, (w * 0.36) / 10);
+
+            // Zemin çizgisi
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(20, cy + 36);
+            ctx.lineTo(w - 20, cy + 36);
+            ctx.stroke();
+
+            // Yön işaretleri (-x / +x)
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 12px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('← Batı (-x)', 24, cy + 54);
+            ctx.textAlign = 'right';
+            ctx.fillText('Doğu (+x) →', w - 24, cy + 54);
+
+            // Ortadaki Cisim (Kutu)
+            const boxW = 68;
+            const boxH = 68;
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 10);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Cisim', cx, cy);
+
+            // Kuvvet oklarını çiz (F1, F2, F3)
+            const list = [
+                { val: labState.forces.f1, yOff: -22, color: COLORS.A, name: 'F₁' },
+                { val: labState.forces.f2, yOff: 0, color: COLORS.B, name: 'F₂' },
+                { val: labState.forces.f3, yOff: 22, color: COLORS.C, name: 'F₃' }
+            ];
+
+            list.forEach(f => {
+                if (f.val === 0) return;
+                const dir = f.val > 0 ? 1 : -1;
+                const startX = cx + dir * (boxW / 2 + 2);
+                const endX = startX + f.val * scale;
+                drawArrow(startX, cy + f.yOff, endX, cy + f.yOff, f.color, `${f.name} (${Math.abs(f.val)}N)`, { lineWidth: 3.5 });
+            });
+
+            // Bileşke Kuvvet (R) - Üstte göster
+            const netF = labState.forces.f1 + labState.forces.f2 + labState.forces.f3;
+            const ry = cy - 95;
+            ctx.fillStyle = '#334155';
+            ctx.font = '700 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Net Bileşke Kuvvet (R = F₁ + F₂ + F₃)', cx, ry - 26);
+
+            if (netF === 0) {
+                ctx.fillStyle = '#059669';
+                ctx.font = '700 14px Inter, sans-serif';
+                ctx.fillText('R = 0 N (Cisim Dengelenmiş Kuvvetler Etkisindedir)', cx, ry);
+            } else {
+                const startX = cx;
+                const endX = cx + netF * scale;
+                drawArrow(startX, ry, endX, ry, COLORS.R, `R = ${Math.abs(netF)} N (${netF > 0 ? '+x' : '-x'})`, { lineWidth: 5 });
+            }
+        }
+
+        // Ana Çizim Yöneticisi
+        function drawLab() {
+            const mode = labState.mode;
+            if (mode === 'linear') {
+                drawLinearMode();
+                updateLegend();
+                updateLiveStats();
+                return;
+            }
+
+            drawGrid();
+            const o = unitToPx(0, 0);
+            const pA = unitToPx(labState.vecA.x, labState.vecA.y);
+
+            if (mode === 'properties') {
+                if (labState.showComponents) {
+                    drawComponents(labState.vecA.x, labState.vecA.y, COLORS.A);
+                }
+                // Skaler çarpım vektörü (k * A)
+                const k = labState.scalarK;
+                const kAx = Math.round(labState.vecA.x * k * 100) / 100;
+                const kAy = Math.round(labState.vecA.y * k * 100) / 100;
+                const pkA = unitToPx(kAx, kAy);
+
+                if (k !== 1) {
+                    drawArrow(o.x, o.y, pkA.x, pkA.y, COLORS.kA, `${k}·A`, { lineWidth: 4, alpha: 0.85 });
+                }
+                // Ana A vektörü
+                drawArrow(o.x, o.y, pA.x, pA.y, COLORS.A, 'A', { lineWidth: 4, draggable: true });
+
+            } else if (mode === 'tiptotail') {
+                const t = labState.animProgress;
+                if (labState.showComponents) {
+                    drawComponents(labState.vecA.x, labState.vecA.y, COLORS.A);
+                }
+                // A vektörü (sabit orijinde)
+                drawArrow(o.x, o.y, pA.x, pA.y, COLORS.A, 'A', { lineWidth: 4, draggable: true });
+
+                // B vektörü: t=0 iken orijinde, t=1 iken A'nın ucunda
+                const bStartX = labState.vecA.x * t;
+                const bStartY = labState.vecA.y * t;
+                const pBStart = unitToPx(bStartX, bStartY);
+                const pBEnd = unitToPx(bStartX + labState.vecB.x, bStartY + labState.vecB.y);
+
+                // B'nin orijindeki hayalet izi (animasyon sırasında referans)
+                if (t > 0 && t < 1) {
+                    const pBOrig = unitToPx(labState.vecB.x, labState.vecB.y);
+                    drawArrow(o.x, o.y, pBOrig.x, pBOrig.y, COLORS.B, '', { dashed: true, lineWidth: 2, alpha: 0.35 });
+                }
+                drawArrow(pBStart.x, pBStart.y, pBEnd.x, pBEnd.y, COLORS.B, 'B', { lineWidth: 4, draggable: t === 1 });
+
+                let rx = labState.vecA.x + labState.vecB.x;
+                let ry = labState.vecA.y + labState.vecB.y;
+
+                // İsteğe bağlı C vektörü
+                if (labState.useVecC) {
+                    const cStartX = (labState.vecA.x + labState.vecB.x) * t;
+                    const cStartY = (labState.vecA.y + labState.vecB.y) * t;
+                    const pCStart = unitToPx(cStartX, cStartY);
+                    const pCEnd = unitToPx(cStartX + labState.vecC.x, cStartY + labState.vecC.y);
+                    drawArrow(pCStart.x, pCStart.y, pCEnd.x, pCEnd.y, COLORS.C, 'C', { lineWidth: 4, draggable: t === 1 });
+                    rx += labState.vecC.x;
+                    ry += labState.vecC.y;
+                }
+
+                // Bileşke R vektörü
+                if (labState.showResultant && t > 0.85) {
+                    const pR = unitToPx(rx, ry);
+                    drawArrow(o.x, o.y, pR.x, pR.y, COLORS.R, 'R', { lineWidth: 4.5, alpha: (t - 0.85) / 0.15 });
+                }
+
+            } else if (mode === 'parallelogram') {
+                const pB = unitToPx(labState.vecB.x, labState.vecB.y);
+                const rx = labState.vecA.x + labState.vecB.x;
+                const ry = labState.vecA.y + labState.vecB.y;
+                const pR = unitToPx(rx, ry);
+
+                if (labState.showComponents) {
+                    drawComponents(labState.vecA.x, labState.vecA.y, COLORS.A);
+                    drawComponents(labState.vecB.x, labState.vecB.y, COLORS.B);
+                }
+
+                // Kesikli paralel kenarlar
+                ctx.save();
+                ctx.strokeStyle = COLORS.helper;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 5]);
+                ctx.beginPath();
+                ctx.moveTo(pA.x, pA.y);
+                ctx.lineTo(pR.x, pR.y);
+                ctx.moveTo(pB.x, pB.y);
+                ctx.lineTo(pR.x, pR.y);
+                ctx.stroke();
+                ctx.restore();
+
+                // A ve B vektörleri
+                drawArrow(o.x, o.y, pA.x, pA.y, COLORS.A, 'A', { lineWidth: 4, draggable: true });
+                drawArrow(o.x, o.y, pB.x, pB.y, COLORS.B, 'B', { lineWidth: 4, draggable: true });
+
+                // Köşegen Bileşke R
+                if (labState.showResultant) {
+                    drawArrow(o.x, o.y, pR.x, pR.y, COLORS.R, 'R', { lineWidth: 4.5 });
+                }
+            }
+
+            updateLegend();
+            updateLiveStats();
+        }
+
+        // Sol Alt Legend Güncelleme
+        function updateLegend() {
+            const el = document.getElementById('canvasLegend');
+            const m = labState.mode;
+            if (m === 'properties') {
+                el.innerHTML = `
+                    <span class="flex items-center gap-1.5 font-semibold text-blue-700"><span class="w-3 h-1 bg-blue-600 rounded"></span><span class="vec">A</span></span>
+                    <span class="flex items-center gap-1.5 font-semibold text-teal-700"><span class="w-3 h-1 bg-teal-600 rounded"></span>${labState.scalarK}·<span class="vec">A</span></span>
+                `;
+            } else if (m === 'tiptotail') {
+                el.innerHTML = `
+                    <span class="flex items-center gap-1.5 font-semibold text-blue-700"><span class="w-3 h-1 bg-blue-600 rounded"></span><span class="vec">A</span></span>
+                    <span class="flex items-center gap-1.5 font-semibold text-orange-700"><span class="w-3 h-1 bg-orange-600 rounded"></span><span class="vec">B</span></span>
+                    ${labState.useVecC ? `<span class="flex items-center gap-1.5 font-semibold text-purple-700"><span class="w-3 h-1 bg-purple-600 rounded"></span><span class="vec">C</span></span>` : ''}
+                    <span class="flex items-center gap-1.5 font-semibold text-emerald-700"><span class="w-3 h-1 bg-emerald-600 rounded"></span><span class="vec">R</span> (Bileşke)</span>
+                `;
+            } else if (m === 'parallelogram') {
+                el.innerHTML = `
+                    <span class="flex items-center gap-1.5 font-semibold text-blue-700"><span class="w-3 h-1 bg-blue-600 rounded"></span><span class="vec">A</span></span>
+                    <span class="flex items-center gap-1.5 font-semibold text-orange-700"><span class="w-3 h-1 bg-orange-600 rounded"></span><span class="vec">B</span></span>
+                    <span class="flex items-center gap-1.5 font-semibold text-emerald-700"><span class="w-3 h-1 bg-emerald-600 rounded"></span><span class="vec">R</span> (Bileşke)</span>
+                `;
+            } else {
+                el.innerHTML = `
+                    <span class="flex items-center gap-1.5 font-semibold text-blue-700"><span class="w-3 h-1 bg-blue-600 rounded"></span>F₁</span>
+                    <span class="flex items-center gap-1.5 font-semibold text-orange-700"><span class="w-3 h-1 bg-orange-600 rounded"></span>F₂</span>
+                    <span class="flex items-center gap-1.5 font-semibold text-purple-700"><span class="w-3 h-1 bg-purple-600 rounded"></span>F₃</span>
+                    <span class="flex items-center gap-1.5 font-semibold text-emerald-700"><span class="w-3 h-1 bg-emerald-600 rounded"></span>R (Net)</span>
+                `;
+            }
+        }
+
+        // Canlı Hesaplamalar Kartını Güncelle
+        function updateLiveStats() {
+            const el = document.getElementById('liveStats');
+            const m = labState.mode;
+
+            if (m === 'properties') {
+                const { x, y } = labState.vecA;
+                const info = getDirectionInfo(x, y);
+                const k = labState.scalarK;
+                const kx = Math.round(x * k * 100) / 100;
+                const ky = Math.round(y * k * 100) / 100;
+
+                el.innerHTML = `
+                    <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100 space-y-1.5">
+                        <div class="font-bold text-blue-800 flex justify-between">
+                            <span><span class="vec">A</span> Vektörünün 4 Özelliği</span>
+                            <span>(${x}, ${y})</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1 text-xs text-slate-700">
+                            <div><strong>Başlangıç:</strong> (0, 0)</div>
+                            <div><strong>Büyüklük:</strong> ${formatMagnitude(x, y)}</div>
+                            <div><strong>Doğrultu:</strong> ${info.alignment}</div>
+                            <div><strong>Yön:</strong> ${info.direction}</div>
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-100 space-y-1">
+                        <div class="font-bold text-teal-800 flex justify-between">
+                            <span>Skaler Çarpım (${k} · <span class="vec">A</span>)</span>
+                            <span>(${kx}, ${ky})</span>
+                        </div>
+                        <div class="text-xs text-slate-700">
+                            <strong>Büyüklük:</strong> |${k}·<span class="vec">A</span>| = ${formatMagnitude(kx, ky)}
+                            ${k < 0 ? '<span class="ml-1 text-orange-600 font-semibold">(Yön ters döndü!)</span>' : ''}
+                        </div>
+                    </div>
+                `;
+            } else if (m === 'tiptotail' || m === 'parallelogram') {
+                const a = labState.vecA;
+                const b = labState.vecB;
+                const c = labState.vecC;
+                const useC = (m === 'tiptotail' && labState.useVecC);
+
+                const rx = Math.round((a.x + b.x + (useC ? c.x : 0)) * 100) / 100;
+                const ry = Math.round((a.y + b.y + (useC ? c.y : 0)) * 100) / 100;
+                const rInfo = getDirectionInfo(rx, ry);
+
+                el.innerHTML = `
+                    <div class="flex justify-between items-center p-2.5 rounded-xl bg-blue-50/60 border border-blue-100 text-xs">
+                        <span class="font-bold text-blue-700"><span class="vec">A</span> = (${a.x}, ${a.y})</span>
+                        <span class="font-semibold text-slate-700">|<span class="vec">A</span>| = ${formatMagnitude(a.x, a.y)}</span>
+                    </div>
+                    <div class="flex justify-between items-center p-2.5 rounded-xl bg-orange-50/60 border border-orange-100 text-xs">
+                        <span class="font-bold text-orange-700"><span class="vec">B</span> = (${b.x}, ${b.y})</span>
+                        <span class="font-semibold text-slate-700">|<span class="vec">B</span>| = ${formatMagnitude(b.x, b.y)}</span>
+                    </div>
+                    ${useC ? `
+                    <div class="flex justify-between items-center p-2.5 rounded-xl bg-purple-50/60 border border-purple-100 text-xs">
+                        <span class="font-bold text-purple-700"><span class="vec">C</span> = (${c.x}, ${c.y})</span>
+                        <span class="font-semibold text-slate-700">|<span class="vec">C</span>| = ${formatMagnitude(c.x, c.y)}</span>
+                    </div>` : ''}
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                        <div class="flex justify-between items-center font-bold text-emerald-800 text-sm">
+                            <span>Bileşke <span class="vec">R</span> = (${rx}, ${ry})</span>
+                            <span>|<span class="vec">R</span>| = ${formatMagnitude(rx, ry)}</span>
+                        </div>
+                        <div class="text-xs text-emerald-700">
+                            <strong>Yön / Açı:</strong> ${rInfo.direction}
+                        </div>
+                    </div>
+                `;
+            } else if (m === 'linear') {
+                const { f1, f2, f3 } = labState.forces;
+                const net = f1 + f2 + f3;
+                el.innerHTML = `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                        <div class="font-semibold text-slate-700">Matematiksel Toplam:</div>
+                        <div class="font-mono text-slate-800">R = (${f1}) + (${f2}) + (${f3}) = <strong>${net > 0 ? '+' : ''}${net} N</strong></div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                        <div class="font-bold text-emerald-800 text-sm">
+                            Bileşke Büyüklüğü: |<span class="vec">R</span>| = ${Math.abs(net)} N
+                        </div>
+                        <div class="text-xs text-emerald-700 font-medium">
+                            <strong>Yön:</strong> ${net === 0 ? 'Dengelenmiş (Hareket yok / Sabit hız)' : (net > 0 ? '+x yönü (Sağa / Doğu)' : '-x yönü (Sola / Batı)')}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        /* =========================================================
+           FARE VE DOKUNMATİK SÜRÜKLEME ETKİLEŞİMİ
+           ========================================================= */
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function handlePointerDown(e) {
+            if (labState.mode === 'linear' || labState.isAnimating) return;
+            const pos = getPointerPos(e);
+            const hitRadius = 24;
+
+            // Sürüklenebilir uç noktaları kontrol et
+            const targets = [];
+            const pA = unitToPx(labState.vecA.x, labState.vecA.y);
+            targets.push({ id: 'A', x: pA.x, y: pA.y });
+
+            if (labState.mode === 'parallelogram') {
+                const pB = unitToPx(labState.vecB.x, labState.vecB.y);
+                targets.push({ id: 'B', x: pB.x, y: pB.y });
+            } else if (labState.mode === 'tiptotail') {
+                const pB = unitToPx(labState.vecA.x + labState.vecB.x, labState.vecA.y + labState.vecB.y);
+                targets.push({ id: 'B', x: pB.x, y: pB.y });
+                if (labState.useVecC) {
+                    const pC = unitToPx(labState.vecA.x + labState.vecB.x + labState.vecC.x, labState.vecA.y + labState.vecB.y + labState.vecC.y);
+                    targets.push({ id: 'C', x: pC.x, y: pC.y });
+                }
+            }
+
+            // En yakın tutamacı seç
+            let closest = null;
+            let minDist = hitRadius;
+            targets.forEach(t => {
+                const d = Math.hypot(pos.x - t.x, pos.y - t.y);
+                if (d < minDist) {
+                    minDist = d;
+                    closest = t.id;
+                }
+            });
+
+            if (closest) {
+                labState.dragging = closest;
+                e.preventDefault();
+            }
+        }
+
+        function handlePointerMove(e) {
+            if (!labState.dragging) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+            const u = pxToUnit(pos.x, pos.y);
+
+            if (labState.dragging === 'A') {
+                labState.vecA = { x: u.x, y: u.y };
+            } else if (labState.dragging === 'B') {
+                if (labState.mode === 'tiptotail') {
+                    labState.vecB = {
+                        x: Math.round((u.x - labState.vecA.x) * 10) / 10,
+                        y: Math.round((u.y - labState.vecA.y) * 10) / 10
+                    };
+                } else {
+                    labState.vecB = { x: u.x, y: u.y };
+                }
+            } else if (labState.dragging === 'C') {
+                labState.vecC = {
+                    x: Math.round((u.x - labState.vecA.x - labState.vecB.x) * 10) / 10,
+                    y: Math.round((u.y - labState.vecA.y - labState.vecB.y) * 10) / 10
+                };
+            }
+            drawLab();
+        }
+
+        function handlePointerUp() {
+            labState.dragging = null;
+        }
+
+        // Olay Dinleyicileri
+        canvas.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('mousemove', handlePointerMove);
+        window.addEventListener('mouseup', handlePointerUp);
+
+        canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+        window.addEventListener('touchmove', handlePointerMove, { passive: false });
+        window.addEventListener('touchend', handlePointerUp);
+
+        document.getElementById('chkSnap').addEventListener('change', (e) => {
+            labState.snapToGrid = e.target.checked;
+        });
+        document.getElementById('chkComponents').addEventListener('change', (e) => {
+            labState.showComponents = e.target.checked;
+            drawLab();
+        });
+        document.getElementById('chkResultant').addEventListener('change', (e) => {
+            labState.showResultant = e.target.checked;
+            drawLab();
+        });
+
+        /* =========================================================
+           3. KONU ÖZETİ ETKİLEŞİMLERİ
+           ========================================================= */
+        function highlightProp(prop) {
+            // SVG elemanlarını varsayılana döndür
+            document.getElementById('svg-prop-origin').setAttribute('r', '6');
+            document.getElementById('svg-prop-line').setAttribute('stroke', '#94a3b8');
+            document.getElementById('svg-prop-line').setAttribute('stroke-width', '2');
+            document.getElementById('svg-prop-head').setAttribute('fill', '#2563eb');
+            document.getElementById('svg-prop-mag').setAttribute('opacity', '0.35');
+
+            document.querySelectorAll('.prop-card').forEach(c => c.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50/40'));
+            document.getElementById(`prop-card-${prop}`).classList.add('ring-2', 'ring-blue-500', 'bg-blue-50/40');
+
+            if (prop === 'origin') {
+                document.getElementById('svg-prop-origin').setAttribute('r', '10');
+            } else if (prop === 'line') {
+                document.getElementById('svg-prop-line').setAttribute('stroke', '#0f172a');
+                document.getElementById('svg-prop-line').setAttribute('stroke-width', '3.5');
+            } else if (prop === 'head') {
+                document.getElementById('svg-prop-head').setAttribute('fill', '#dc2626');
+            } else if (prop === 'mag') {
+                document.getElementById('svg-prop-mag').setAttribute('opacity', '1');
+            }
+        }
+
+        // Skaler vs Vektörel Mini Alıştırma
+        const svItems = [
+            { name: 'Kuvvet', type: 'vektorel', note: 'Yönü vardır (ör. 10 N Doğu).' },
+            { name: 'Kütle', type: 'skaler', note: 'Yalnızca sayı ve birim (ör. 5 kg).' },
+            { name: 'Sürat', type: 'skaler', note: 'Yönsüz büyüklüktür (ör. 80 km/h).' },
+            { name: 'Hız', type: 'vektorel', note: 'Yönlü büyüklüktür (ör. 80 km/h Kuzey).' },
+            { name: 'Zaman', type: 'skaler', note: 'Yönü yoktur (ör. 15 saniye).' },
+            { name: 'Yer Değiştirme', type: 'vektorel', note: 'İlk konumdan son konuma yönlü vektördür.' },
+            { name: 'Sıcaklık', type: 'skaler', note: 'Yönü yoktur (ör. 25 °C).' },
+            { name: 'Ağırlık', type: 'vektorel', note: 'Yerin merkezine doğru bir kuvvettir.' },
+            { name: 'İvme', type: 'vektorel', note: 'Birim zamandaki hız değişimidir, yönlüdür.' },
+            { name: 'Hacim', type: 'skaler', note: 'Yönü yoktur (ör. 2 litre).' }
+        ];
+        let svCorrectCount = 0;
+
+        function initScalarVectorGame() {
+            svCorrectCount = 0;
+            document.getElementById('svScore').textContent = '0';
+            const grid = document.getElementById('svGrid');
+            grid.innerHTML = svItems.map((item, idx) => `
+                <div id="sv-card-${idx}" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2.5 transition-all">
+                    <div class="font-bold text-slate-800 text-center text-sm">${item.name}</div>
+                    <div class="flex gap-1.5" id="sv-btns-${idx}">
+                        <button onclick="checkSV(${idx}, 'skaler')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-blue-50 hover:border-blue-400 text-slate-700 transition-colors">
+                            Skaler
+                        </button>
+                        <button onclick="checkSV(${idx}, 'vektorel')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-orange-50 hover:border-orange-400 text-slate-700 transition-colors">
+                            Vektörel
+                        </button>
+                    </div>
+                    <div id="sv-fb-${idx}" class="hidden text-[11px] font-medium text-center leading-snug"></div>
+                </div>
+            `).join('');
+        }
+
+        function checkSV(idx, choice) {
+            const item = svItems[idx];
+            const card = document.getElementById(`sv-card-${idx}`);
+            const btns = document.getElementById(`sv-btns-${idx}`);
+            const fb = document.getElementById(`sv-fb-${idx}`);
+
+            btns.classList.add('hidden');
+            fb.classList.remove('hidden');
+
+            if (choice === item.type) {
+                svCorrectCount++;
+                document.getElementById('svScore').textContent = svCorrectCount;
+                card.classList.remove('border-slate-200', 'bg-slate-50/70');
+                card.classList.add('border-emerald-400', 'bg-emerald-50');
+                fb.className = 'text-[11px] font-semibold text-emerald-700 text-center leading-snug';
+                fb.innerHTML = `✓ Doğru! (${item.type === 'skaler' ? 'Skaler' : 'Vektörel'})<br><span class="font-normal text-emerald-600">${item.note}</span>`;
+            } else {
+                card.classList.remove('border-slate-200', 'bg-slate-50/70');
+                card.classList.add('border-red-300', 'bg-red-50');
+                fb.className = 'text-[11px] font-semibold text-red-700 text-center leading-snug';
+                fb.innerHTML = `✗ Yanlış! Doğrusu: ${item.type === 'skaler' ? 'Skaler' : 'Vektörel'}<br><span class="font-normal text-red-600">${item.note}</span>`;
+            }
+        }
+
+        /* =========================================================
+           4. KENDİNİ DENE (8 SORULUK MİNİ TEST)
+           ========================================================= */
+        const quizQuestions = [
+            {
+                q: "Aşağıdaki fiziksel büyüklüklerden hangisi <strong>vektörel</strong> bir büyüklüktür?",
+                options: ["Kütle", "Sıcaklık", "Yer Değiştirme", "Zaman"],
+                correct: 2,
+                explanation: "Yer değiştirme, başlangıç konumundan son konuma çizilen yönlü bir vektördür. Kütle, sıcaklık ve zaman skaler büyüklüklerdir."
+            },
+            {
+                q: "Bir vektörü tam olarak tanımlayabilmek için aşağıdakilerden hangisine <strong>gerek yoktur</strong>?",
+                options: ["Başlangıç noktası", "Doğrultu ve yön", "Büyüklük (şiddet)", "Cismin rengi ve kütlesi"],
+                correct: 3,
+                explanation: "Bir vektörün 4 temel özelliği vardır: Başlangıç noktası, doğrultu, yön ve büyüklük."
+            },
+            {
+                q: "Büyüklüğü 5 birim ve yönü Doğu (+x) olan <span class='vec'>A</span> vektörü, <strong>-2</strong> skaler sayısı ile çarpılırsa oluşan yeni vektör nasıl olur?",
+                options: [
+                    "10 birim, Doğu (+x) yönünde",
+                    "10 birim, Batı (-x) yönünde",
+                    "3 birim, Batı (-x) yönünde",
+                    "2,5 birim, Kuzey (+y) yönünde"
+                ],
+                correct: 1,
+                explanation: "Negatif bir skaler (-2) ile çarpıldığında vektörün büyüklüğü 2 katına çıkar (5 × 2 = 10 br) ve yönü ters döner (Batı / -x)."
+            },
+            {
+                q: "Yatay düzlemdeki cisme sağa (+x) doğru 12 N ve 5 N, sola (-x) doğru 9 N kuvvet etki etmektedir. Cisme etki eden <strong>bileşke kuvvet (R)</strong> kaç Newton ve hangi yöndedir?",
+                svg: `<svg viewBox="0 0 320 80" class="w-full max-w-sm h-auto mx-auto my-2 bg-slate-50 rounded-xl border border-slate-200">
+                    <rect x="135" y="20" width="50" height="40" rx="6" fill="#1e293b"/>
+                    <text x="160" y="44" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">Cisim</text>
+                    <line x1="187" y1="30" x2="275" y2="30" stroke="#2563eb" stroke-width="3"/>
+                    <polygon points="282,30 272,25 272,35" fill="#2563eb"/>
+                    <text x="235" y="23" fill="#1d4ed8" font-size="11" font-weight="700" text-anchor="middle">12 N</text>
+                    <line x1="187" y1="50" x2="235" y2="50" stroke="#9333ea" stroke-width="3"/>
+                    <polygon points="242,50 232,45 232,55" fill="#9333ea"/>
+                    <text x="215" y="67" fill="#7e22ce" font-size="11" font-weight="700" text-anchor="middle">5 N</text>
+                    <line x1="133" y1="40" x2="55" y2="40" stroke="#ea580c" stroke-width="3"/>
+                    <polygon points="48,40 58,35 58,45" fill="#ea580c"/>
+                    <text x="90" y="32" fill="#c2410c" font-size="11" font-weight="700" text-anchor="middle">9 N</text>
+                </svg>`,
+                options: ["8 N, sağa (+x)", "8 N, sola (-x)", "26 N, sağa (+x)", "16 N, sola (-x)"],
+                correct: 0,
+                explanation: "Aynı yönlü kuvvetler toplanır: 12 + 5 = 17 N (+x). Zıt yönlü kuvvet çıkarılır: 17 - 9 = 8 N, büyük kuvvet yönünde (+x / sağa)."
+            },
+            {
+                q: "Aralarındaki açı 90° (dik) olan <strong>3 birim</strong> ve <strong>4 birim</strong> büyüklüğündeki iki vektörün bileşkesinin büyüklüğü kaç birimdir?",
+                svg: `<svg viewBox="0 0 220 120" class="w-full max-w-[240px] h-auto mx-auto my-2 bg-slate-50 rounded-xl border border-slate-200">
+                    <line x1="40" y1="95" x2="160" y2="95" stroke="#2563eb" stroke-width="3.5"/>
+                    <polygon points="168,95 157,89 157,101" fill="#2563eb"/>
+                    <text x="105" y="112" fill="#1d4ed8" font-size="12" font-weight="700" text-anchor="middle">4 br</text>
+                    <line x1="40" y1="95" x2="40" y2="25" stroke="#ea580c" stroke-width="3.5"/>
+                    <polygon points="40,17 34,28 46,28" fill="#ea580c"/>
+                    <text x="20" y="60" fill="#c2410c" font-size="12" font-weight="700" text-anchor="middle">3 br</text>
+                    <rect x="40" y="83" width="12" height="12" fill="none" stroke="#64748b" stroke-width="1.5"/>
+                </svg>`,
+                options: ["1 birim", "5 birim", "7 birim", "12 birim"],
+                correct: 1,
+                explanation: "Dik vektörlerde Pisagor teoremi uygulanır: R² = 3² + 4² = 9 + 16 = 25 → R = 5 birim (3-4-5 özel üçgeni)."
+            },
+            {
+                q: "İki vektörün <strong>eşit vektör</strong> (<span class='vec'>A</span> = <span class='vec'>B</span>) olabilmesi için hangi özelliklerinin kesinlikle aynı olması gerekir?",
+                options: [
+                    "Yalnızca büyüklükleri",
+                    "Başlangıç noktaları ve büyüklükleri",
+                    "Doğrultuları, yönleri ve büyüklükleri",
+                    "Yalnızca doğrultuları ve yönleri"
+                ],
+                correct: 2,
+                explanation: "Doğrultuları, yönleri ve büyüklükleri aynı olan vektörler eşittir. Başlangıç noktaları farklı olabilir."
+            },
+            {
+                q: "Uç uca ekleme yönteminde vektörler art arda eklendiğinde son vektörün ucu ilk vektörün <strong>başlangıç noktasına</strong> geri dönüyorsa (kapalı çokgen oluşuyorsa) bileşke vektör <span class='vec'>R</span> nedir?",
+                options: ["Sıfırdır (R = 0)", "En uzun vektöre eşittir", "Vektörlerin toplamının iki katıdır", "Hesaplanamaz"],
+                correct: 0,
+                explanation: "Bileşke, ilk vektörün başlangıcından son vektörün ucuna çizilir. Başlangıç ve bitiş aynı nokta ise bileşke sıfırdır (R = 0)."
+            },
+            {
+                q: "Aynı noktaya etki eden 6 N ve 10 N büyüklüğündeki iki kuvvetin bileşkesi aşağıdakilerden hangisi <strong>olamaz</strong>?",
+                options: ["4 N", "8 N", "16 N", "18 N"],
+                correct: 3,
+                explanation: "İki kuvvetin bileşkesi en küçük |10 - 6| = 4 N, en büyük 10 + 6 = 16 N olabilir. Dolayısıyla 18 N olamaz."
+            }
+        ];
+
+        let quizState = { answered: 0, score: 0 };
+
+        function initQuiz() {
+            quizState = { answered: 0, score: 0 };
+            document.getElementById('quizAnsweredCount').textContent = '0';
+            document.getElementById('quizResultCard').classList.add('hidden');
+
+            const container = document.getElementById('quizContainer');
+            container.innerHTML = quizQuestions.map((item, qIdx) => `
+                <div id="q-card-${qIdx}" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+                    <div class="flex items-start gap-3">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${qIdx + 1}</span>
+                        <div class="text-sm sm:text-base font-semibold text-slate-800 leading-relaxed">${item.q}</div>
+                    </div>
+                    ${item.svg ? item.svg : ''}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1" id="q-opts-${qIdx}">
+                        ${item.options.map((opt, oIdx) => `
+                            <button onclick="answerQuiz(${qIdx}, ${oIdx})" id="q-btn-${qIdx}-${oIdx}" class="text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-sm font-medium text-slate-700 transition-all flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${String.fromCharCode(65 + oIdx)}</span>
+                                <span>${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="q-exp-${qIdx}" class="hidden p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+                </div>
+            `).join('');
+        }
+
+        function answerQuiz(qIdx, oIdx) {
+            const optsDiv = document.getElementById(`q-opts-${qIdx}`);
+            if (optsDiv.dataset.answered === 'true') return;
+            optsDiv.dataset.answered = 'true';
+
+            const item = quizQuestions[qIdx];
+            const isCorrect = (oIdx === item.correct);
+            quizState.answered++;
+            if (isCorrect) quizState.score++;
+
+            document.getElementById('quizAnsweredCount').textContent = quizState.answered;
+
+            // Tüm butonları pasifleştir ve renklendir
+            item.options.forEach((_, idx) => {
+                const btn = document.getElementById(`q-btn-${qIdx}-${idx}`);
+                btn.disabled = true;
+                btn.classList.remove('hover:border-blue-400', 'hover:bg-blue-50/50');
+                if (idx === item.correct) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800', 'font-semibold');
+                } else if (idx === oIdx && !isCorrect) {
+                    btn.classList.add('border-red-400', 'bg-red-50', 'text-red-800');
+                } else {
+                    btn.classList.add('opacity-60');
+                }
+            });
+
+            // Açıklamayı göster
+            const expDiv = document.getElementById(`q-exp-${qIdx}`);
+            expDiv.classList.remove('hidden');
+            if (isCorrect) {
+                expDiv.className = 'p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-800';
+                expDiv.innerHTML = `<strong>✓ Doğru!</strong> ${item.explanation}`;
+            } else {
+                expDiv.className = 'p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed bg-red-50 border border-red-200 text-red-800';
+                expDiv.innerHTML = `<strong>✗ Yanlış.</strong> ${item.explanation}`;
+            }
+
+            // Tüm sorular bittiyse sonuç kartını göster
+            if (quizState.answered === quizQuestions.length) {
+                const percent = Math.round((quizState.score / quizQuestions.length) * 100);
+                document.getElementById('quizPercentBadge').textContent = `%${percent}`;
+                document.getElementById('quizResultTitle').textContent =
+                    percent >= 85 ? 'Harika İş Çıkardın!' :
+                    percent >= 60 ? 'Güzel Gidiyorsun!' : 'Biraz Daha Tekrar Yapalım!';
+                document.getElementById('quizResultMessage').textContent =
+                    `8 sorudan ${quizState.score} doğru cevap verdin (%${percent} başarı). Konu Özeti ve Vektör Laboratuvarı sekmelerinden pratik yapmaya devam edebilirsin.`;
+                const resCard = document.getElementById('quizResultCard');
+                resCard.classList.remove('hidden');
+                resCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        /* =========================================================
+           UYGULAMA BAŞLATMA
+           ========================================================= */
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function () {
+            renderModeControls();
+            resizeCanvas();
+            initScalarVectorGame();
+            initQuiz();
+        };
+    </script>
 </body>
 </html>
